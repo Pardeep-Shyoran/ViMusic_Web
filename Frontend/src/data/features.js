@@ -1,91 +1,63 @@
-export const FEATURES = [
+export const SPOTLIGHT_FEATURES = [
   {
     id: 'liquid-glass',
     previewKey: 'nav-rail',
-    iconName: 'Sparkles',
-    title: 'Liquid Glass UI & Elastic Nav Rail',
-    subtitle: 'Android 12+ RenderEffect Blur',
+    title: 'Elastic Side Rail & Liquid Glass',
     description:
-      'Real backdrop blur behind pills, menus, and sheets with a single stretching pill rail and crisp fallbacks on Android 7–11.',
-    badge: 'v0.6.1',
-    size: 'wide',
+      'One stretching pill rail with live Android 12+ backdrop blur behind floating sheets and menus.',
+    meta: 'v0.6.1',
   },
   {
     id: 'modern-player',
     previewKey: 'wavy-seekbar',
-    iconName: 'AudioLines',
-    title: 'Modern Player & Wavy Seekbar',
-    subtitle: 'Morphing Controls & Gestures',
+    title: 'Wavy Seekbar & Morphing Controls',
     description:
-      'Asymmetric Play/Pause pill, thick traveling wavy seekbar, swipe-to-skip artwork, and pull-down menus.',
-    badge: 'Tactile',
-    size: 'normal',
-  },
-  {
-    id: 'lockscreen-pip',
-    previewKey: 'lockscreen-pip',
-    iconName: 'Smartphone',
-    title: 'Full-Screen Lockscreen & PiP',
-    subtitle: 'Android Auto & Widget Included',
-    description:
-      'Swipe-up lockscreen player with in-place queue, compact 1:1 PiP window, Media3 Auto, and Now Playing widget.',
-    badge: 'Android 8–16',
-    size: 'normal',
-  },
-  {
-    id: 'offline-downloads',
-    previewKey: 'offline-cache',
-    iconName: 'Download',
-    title: 'Offline Downloads & Caching',
-    subtitle: 'OkHttp/Brotli & Optional HTTP/3',
-    description:
-      'Save tracks with selectable audio quality, foreground sync, and chunk caching—plus an experimental HTTP/3 build.',
-    badge: 'Offline',
-    size: 'wide',
+      'Wide Play/Pause pill with spring corner morph, thick traveling wave, and swipe-to-skip artwork.',
   },
   {
     id: 'synced-lyrics',
     previewKey: 'synced-lyrics',
-    iconName: 'AlignLeft',
     title: 'Synchronized Lyrics',
-    subtitle: 'LRCLIB, KuGou & YouTube Music',
     description:
-      'Inline artwork lyrics and full-screen tap-to-seek reader with saved font size and per-track timing offset.',
-    badge: 'LRCLIB',
-    size: 'wide',
+      'LRCLIB, KuGou, and YouTube Music lyrics with tap-to-seek and per-track timing offsets.',
   },
   {
     id: 'audio-controls',
     previewKey: 'eq-speed',
-    iconName: 'SlidersHorizontal',
-    title: 'Equalizer, Speed & Pitch',
-    subtitle: 'Up to 200% Volume Boost',
+    title: 'Equalizer & Speed',
     description:
-      'Built-in presets, per-band EQ with bass boost, speed (0.25x–2.50x), pitch control, and sleep timer.',
-    badge: 'Audio',
-    size: 'normal',
+      'Interactive 5-band EQ presets, independent speed (0.25x–2.50x), pitch shift, and 200% boost.',
+  },
+  {
+    id: 'offline-downloads',
+    previewKey: 'offline-downloads',
+    title: 'Offline & Cached',
+    description:
+      'Save tracks for offline playback alongside chunk caching, OkHttp/Brotli, and optional HTTP/3.',
+  },
+]
+
+export const SECONDARY_FEATURES = [
+  {
+    id: 'lockscreen-pip',
+    title: 'Lockscreen & PiP',
+    description:
+      'Full-screen lockscreen player with inline queue, 1:1 floating PiP window, Media3 Auto, and home widget.',
+    meta: 'Android 8+',
   },
   {
     id: 'queue-radio',
-    previewKey: 'persistent-queue',
-    iconName: 'ListMusic',
     title: 'Persistent Queue & Auto-Radio',
-    subtitle: '500-Item Atomic Restore',
     description:
-      'Exact song, timestamp, and queue survive restarts with refreshable Radio picks and endless Auto-Radio.',
-    badge: 'Queue',
-    size: 'normal',
+      'Last song, queue order, and exact timestamp survive restarts with endless Auto-Radio suggestions.',
+    meta: '500-item restore',
   },
   {
-    id: 'themes-stats-backup',
-    previewKey: 'monet-stats',
-    iconName: 'Palette',
-    title: 'Monet Themes, Stats & Backup',
-    subtitle: 'AMOLED, M3U & In-App Updater',
+    id: 'backup-updater',
+    title: 'Stats, Backups & Auto-Updater',
     description:
-      'Dynamic album palettes, PureBlack AMOLED, Listening Stats, M3U/JSON backups, and one-tap GitHub release checks.',
-    badge: 'GPL-3.0',
-    size: 'wide',
+      'Local listening stats, SQLite and Preferences JSON restore, M3U export, and in-app GitHub release checks.',
+    meta: 'M3U · JSON · GPL-3.0',
   },
 ]
 

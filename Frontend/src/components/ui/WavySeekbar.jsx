@@ -271,12 +271,12 @@ export function WavySeekbar({
       </div>
 
       {renderTimestamps && (
-        <div className="mt-0.5 flex items-center justify-between px-0.5 font-mono text-[10px] font-medium tabular-nums text-[#c4b5b2]/75">
+        <div className="mt-0.5 flex items-center justify-between px-0.5 font-mono text-[10px] font-medium tabular-nums text-[var(--text-secondary)]/80">
           <span>{formatDuration(elapsed)}</span>
           <button
             type="button"
             onClick={onToggleTimeMode}
-            className="cursor-pointer rounded px-1 py-0.5 transition-colors hover:bg-[#fff4ee]/10 hover:text-[#f6f1ef] focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+            className="cursor-pointer rounded px-1 py-0.5 transition-colors hover:bg-white/10 hover:text-[var(--text-primary)] focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
             title={showRemaining ? 'Show total duration' : 'Show remaining time'}
             aria-label={
               showRemaining

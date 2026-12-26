@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   ChevronLeft,
   ChevronRight,
   Lock,
+  Pause,
   PictureInPicture2,
+  Play,
   SlidersHorizontal,
   Smartphone,
   X,
@@ -69,47 +71,66 @@ const SPOTLIGHT_TABS = [
   },
 ]
 
+function getWrappedOffset(index, activeIndex, total) {
+  let diff = index - activeIndex
+  const half = Math.floor(total / 2)
+  if (diff > half) diff -= total
+  if (diff < -half) diff += total
+  return diff
+}
+
+function useCarouselSpacing() {
+  const [tier, setTier] = useState('lg')
+
+  useEffect(() => {
+    const update = () => {
+      const w = window.innerWidth
+      if (w < 640) setTier('sm')
+      else if (w < 1024) setTier('md')
+      else setTier('lg')
+    }
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+
+  if (tier === 'sm') return { step1: 148, step2: 245, showOuter: false }
+  if (tier === 'md') return { step1: 225, step2: 390, showOuter: true }
+  return { step1: 268, step2: 472, showOuter: true }
+}
+
 export function ShowcaseSection() {
   const [mode, setMode] = useState('screens')
   const [spotlightTab, setSpotlightTab] = useState('lockscreen')
   const [lightboxIndex, setLightboxIndex] = useState(null)
-  const [canScrollLeft, setCanScrollLeft] = useState(false)
-  const [canScrollRight, setCanScrollRight] = useState(true)
-  const stripRef = useRef(null)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true)
+  const [isHovered, setIsHovered] = useState(false)
   const accent = useThemeStore((s) => s.accent)
   const primary = accent?.primary || '#e09a97'
   const pillBg = accent?.pillBg || '#8e4848'
+  const { step1, step2, showOuter } = useCarouselSpacing()
 
   const activeSpotlight = SPOTLIGHT_TABS.find((t) => t.id === spotlightTab) || SPOTLIGHT_TABS[0]
   const ActiveMockup = activeSpotlight.Component
   const activeShot = lightboxIndex !== null ? SCREENSHOTS[lightboxIndex] : null
+  const currentCarouselShot = SCREENSHOTS[activeIndex] || SCREENSHOTS[0]
 
-  const updateScrollState = useCallback(() => {
-    const el = stripRef.current
-    if (!el) return
-    setCanScrollLeft(el.scrollLeft > 8)
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8)
+  const goNext = useCallback(() => {
+    setActiveIndex((prev) => (prev + 1) % SCREENSHOTS.length)
   }, [])
 
-  const scrollStrip = (direction) => {
-    const el = stripRef.current
-    if (!el) return
-    const delta = Math.max(280, Math.round(el.clientWidth * 0.72)) * direction
-    el.scrollBy({ left: delta, behavior: 'smooth' })
-  }
+  const goPrev = useCallback(() => {
+    setActiveIndex((prev) => (prev - 1 + SCREENSHOTS.length) % SCREENSHOTS.length)
+  }, [])
 
   useEffect(() => {
-    if (mode !== 'screens') return undefined
-    updateScrollState()
-    const el = stripRef.current
-    if (!el) return undefined
-    el.addEventListener('scroll', updateScrollState, { passive: true })
-    window.addEventListener('resize', updateScrollState)
-    return () => {
-      el.removeEventListener('scroll', updateScrollState)
-      window.removeEventListener('resize', updateScrollState)
+    if (mode !== 'screens' || !isAutoPlaying || isHovered || lightboxIndex !== null) {
+      return undefined
     }
-  }, [mode, updateScrollState])
+    const timer = window.setInterval(goNext, 3400)
+    return () => window.clearInterval(timer)
+  }, [mode, isAutoPlaying, isHovered, lightboxIndex, goNext])
 
   useEffect(() => {
     if (lightboxIndex === null) return undefined
@@ -216,101 +237,241 @@ export function ShowcaseSection() {
               exit={{ opacity: 0, y: -10 }}
               transition={SPRING}
               className="relative mt-10"
+              onMouseEnter={() => setIsHovered(true)}
+              onMouseLeave={() => setIsHovered(false)}
             >
-              {/* Strip header with scroll controls */}
-              <div className="mb-5 flex items-center justify-between gap-4 px-1">
-                <p className="text-xs font-medium text-[var(--text-muted)]">
-                  Swipe or scroll to browse all {SCREENSHOTS.length} screens · Click any phone to
-                  zoom
-                </p>
-                <div className="hidden items-center gap-2 sm:flex">
-                  <button
-                    type="button"
-                    onClick={() => scrollStrip(-1)}
-                    disabled={!canScrollLeft}
-                    aria-label="Scroll screenshots left"
-                    className="glass-pill flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-35"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollStrip(1)}
-                    disabled={!canScrollRight}
-                    aria-label="Scroll screenshots right"
-                    className="glass-pill flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-35"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Horizontal snap-scroll phone strip */}
-              <div className="relative">
-                {/* Soft edge fade masks */}
+              {/* 3D Curved Phone Coverflow Stage */}
+              <motion.div
+                drag="x"
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={0.12}
+                onDragEnd={(_, info) => {
+                  if (info.offset.x < -45 || info.velocity.x < -300) goNext()
+                  else if (info.offset.x > 45 || info.velocity.x > 300) goPrev()
+                }}
+                className="relative flex h-[520px] w-full cursor-grab items-center justify-center overflow-hidden select-none active:cursor-grabbing sm:h-[580px] lg:h-[600px]"
+                style={{ perspective: '1200px' }}
+              >
+                {/* Soft radial backdrop glow behind center phone */}
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-[var(--surface-bg)] to-transparent transition-opacity duration-300 sm:w-14 ${
-                    canScrollLeft ? 'opacity-100' : 'opacity-0'
-                  }`}
+                  className="pointer-events-none absolute h-[420px] w-[420px] rounded-full opacity-35 blur-3xl transition-colors duration-700"
+                  style={{
+                    background: `radial-gradient(circle, ${pillBg} 0%, transparent 70%)`,
+                  }}
+                />
+
+                {/* Soft left/right viewport edge fades */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 z-20 w-12 bg-gradient-to-r from-[var(--surface-bg)] to-transparent sm:w-28 lg:w-36"
                 />
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-[var(--surface-bg)] to-transparent transition-opacity duration-300 sm:w-14 ${
-                    canScrollRight ? 'opacity-100' : 'opacity-0'
-                  }`}
+                  className="pointer-events-none absolute inset-y-0 right-0 z-20 w-12 bg-gradient-to-l from-[var(--surface-bg)] to-transparent sm:w-28 lg:w-36"
                 />
 
-                <div
-                  ref={stripRef}
-                  className="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-1 pt-2 pb-6 [scrollbar-width:none] sm:gap-6 [&::-webkit-scrollbar]:hidden"
+                {/* Floating side arrows */}
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  aria-label="Previous screenshot"
+                  className="glass-pill absolute left-2 z-40 flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-primary)] transition hover:scale-105 hover:bg-white/[0.14] sm:left-4 sm:h-11 sm:w-11"
                 >
-                  {SCREENSHOTS.map((shot, idx) => (
-                    <motion.button
-                      key={shot.id || shot.src || idx}
-                      type="button"
-                      onClick={() => setLightboxIndex(idx)}
-                      whileHover={{ y: -6 }}
-                      transition={SPRING}
-                      className="group flex w-[228px] shrink-0 snap-start flex-col items-center text-left focus-visible:outline-none sm:w-[248px] lg:w-[264px]"
-                    >
-                      {/* Slim bezel phone frame — true 9:20 aspect so bottom bars never crop */}
-                      <div className="relative w-full overflow-hidden rounded-[30px] border border-white/[0.14] bg-black/80 p-1.5 shadow-[0_24px_56px_-18px_rgba(0,0,0,0.75)] ring-1 ring-white/[0.05] transition duration-300 group-hover:border-white/[0.26] group-focus-visible:ring-2 group-focus-visible:ring-white/40">
-                        <div className="relative aspect-[9/20] w-full overflow-hidden rounded-[24px] bg-black">
-                          <img
-                            src={shot.src}
-                            alt={shot.title}
-                            loading={idx < 4 ? 'eager' : 'lazy'}
-                            className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
-                          />
-                          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-300 group-hover:bg-black/28">
-                            <span className="flex h-10 w-10 scale-90 items-center justify-center rounded-full bg-black/65 text-white opacity-0 backdrop-blur-md transition-all duration-300 group-hover:scale-100 group-hover:opacity-100">
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={goNext}
+                  aria-label="Next screenshot"
+                  className="glass-pill absolute right-2 z-40 flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-primary)] transition hover:scale-105 hover:bg-white/[0.14] sm:right-4 sm:h-11 sm:w-11"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+
+                {/* Moving curved carousel cards */}
+                <div
+                  className="relative flex h-full w-full items-center justify-center"
+                  style={{ transformStyle: 'preserve-3d' }}
+                >
+                  {SCREENSHOTS.map((shot, idx) => {
+                    const offset = getWrappedOffset(idx, activeIndex, SCREENSHOTS.length)
+                    const abs = Math.abs(offset)
+                    const isCenter = offset === 0
+                    const isVisible = showOuter ? abs <= 2 : abs <= 1
+
+                    let x = 0
+                    let rotateY = 0
+                    let scale = 1
+                    let opacity = 1
+                    let zIndex = 30
+
+                    if (offset === -1) {
+                      x = -step1
+                      rotateY = 18
+                      scale = 0.84
+                      opacity = 0.72
+                      zIndex = 20
+                    } else if (offset === 1) {
+                      x = step1
+                      rotateY = -18
+                      scale = 0.84
+                      opacity = 0.72
+                      zIndex = 20
+                    } else if (offset === -2) {
+                      x = -step2
+                      rotateY = 30
+                      scale = 0.68
+                      opacity = showOuter ? 0.36 : 0
+                      zIndex = 10
+                    } else if (offset === 2) {
+                      x = step2
+                      rotateY = -30
+                      scale = 0.68
+                      opacity = showOuter ? 0.36 : 0
+                      zIndex = 10
+                    } else if (offset < -2) {
+                      x = -step2 - 120
+                      rotateY = 36
+                      scale = 0.58
+                      opacity = 0
+                      zIndex = 5
+                    } else if (offset > 2) {
+                      x = step2 + 120
+                      rotateY = -36
+                      scale = 0.58
+                      opacity = 0
+                      zIndex = 5
+                    }
+
+                    return (
+                      <motion.button
+                        key={shot.id || shot.src || idx}
+                        type="button"
+                        onClick={() => {
+                          if (isCenter) setLightboxIndex(idx)
+                          else setActiveIndex(idx)
+                        }}
+                        aria-label={
+                          isCenter ? `Zoom ${shot.title}` : `Show ${shot.title} in center`
+                        }
+                        initial={false}
+                        animate={{ x, rotateY, scale, opacity }}
+                        transition={{ type: 'spring', stiffness: 260, damping: 28, mass: 0.9 }}
+                        style={{
+                          zIndex,
+                          pointerEvents: isVisible ? 'auto' : 'none',
+                          transformOrigin: 'center center',
+                        }}
+                        className={`group absolute aspect-[9/20] w-[224px] overflow-hidden bg-black shadow-[0_28px_65px_-20px_rgba(0,0,0,0.85)] focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:outline-none sm:w-[248px] lg:w-[258px] ${
+                          isCenter
+                            ? 'rounded-[29px] sm:rounded-[30px]'
+                            : 'rounded-[24px] border border-white/[0.14]'
+                        }`}
+                      >
+                        <img
+                          src={shot.src}
+                          alt={shot.title}
+                          draggable={false}
+                          loading={abs <= 2 ? 'eager' : 'lazy'}
+                          className="h-full w-full object-cover object-top"
+                        />
+                        {isCenter && (
+                          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-300 group-hover:bg-black/25">
+                            <span className="flex h-11 w-11 scale-90 items-center justify-center rounded-full bg-black/65 text-white opacity-0 backdrop-blur-md transition-all duration-300 group-hover:scale-100 group-hover:opacity-100">
                               <ZoomIn className="h-4 w-4" />
                             </span>
                           </div>
-                        </div>
-                      </div>
-
-                      <div className="mt-3.5 w-full px-1">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="font-mono text-[10px] font-semibold tracking-wider"
-                            style={{ color: primary }}
-                          >
-                            {String(idx + 1).padStart(2, '0')}
-                          </span>
-                          <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                            {shot.title}
-                          </p>
-                        </div>
-                        {shot.caption && (
-                          <p className="mt-0.5 truncate pl-6 text-xs text-[var(--text-muted)]">
-                            {shot.caption}
-                          </p>
                         )}
-                      </div>
-                    </motion.button>
-                  ))}
+                      </motion.button>
+                    )
+                  })}
+                </div>
+
+                {/* Fixed central phone bezel frame — box-content matches exact inner screen size */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute z-30 box-content aspect-[9/20] w-[224px] rounded-[36px] border-[7px] border-[#1b1b1e] shadow-[0_32px_80px_-12px_rgba(0,0,0,0.9)] ring-1 ring-white/[0.22] sm:w-[248px] sm:rounded-[38px] sm:border-[8px] lg:w-[258px]"
+                >
+                  {/* Inner hairline glass rim */}
+                  <div className="absolute inset-0 rounded-[29px] ring-1 ring-inset ring-white/[0.12] sm:rounded-[30px]" />
+                  {/* Subtle top punch-hole camera */}
+                  <span className="absolute top-2 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-black/90 ring-1 ring-white/15" />
+                </div>
+              </motion.div>
+
+              {/* Active screen info + controls + indicator pills */}
+              <div className="mt-4 flex flex-col items-center gap-4 text-center">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={currentCarouselShot.id || activeIndex}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.22 }}
+                    className="flex flex-col items-center gap-1"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="font-mono text-xs font-semibold tracking-wider"
+                        style={{ color: primary }}
+                      >
+                        {String(activeIndex + 1).padStart(2, '0')} /{' '}
+                        {String(SCREENSHOTS.length).padStart(2, '0')}
+                      </span>
+                      <h3 className="text-lg font-semibold text-[var(--text-primary)]">
+                        {currentCarouselShot.title}
+                      </h3>
+                    </div>
+                    {currentCarouselShot.caption && (
+                      <p className="max-w-md text-xs text-[var(--text-secondary)] sm:text-sm">
+                        {currentCarouselShot.caption}
+                      </p>
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+
+                <div className="flex items-center gap-3">
+                  {/* Clickable elastic dot indicators */}
+                  <div
+                    role="tablist"
+                    aria-label="Choose screenshot"
+                    className="glass-pill flex items-center gap-1.5 rounded-full px-3 py-2"
+                  >
+                    {SCREENSHOTS.map((shot, idx) => {
+                      const active = idx === activeIndex
+                      return (
+                        <button
+                          key={shot.id || shot.src || idx}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          aria-label={`View ${shot.title}`}
+                          onClick={() => setActiveIndex(idx)}
+                          className="relative h-2 rounded-full transition-all duration-300"
+                          style={{
+                            width: active ? 22 : 7,
+                            backgroundColor: active ? primary : 'rgba(255,255,255,0.24)',
+                          }}
+                        />
+                      )
+                    })}
+                  </div>
+
+                  {/* Play / Pause auto-rotation toggle */}
+                  <button
+                    type="button"
+                    onClick={() => setIsAutoPlaying((prev) => !prev)}
+                    aria-label={isAutoPlaying ? 'Pause slideshow' : 'Play slideshow'}
+                    aria-pressed={isAutoPlaying}
+                    className="glass-pill flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-primary)] transition hover:bg-white/[0.14]"
+                  >
+                    {isAutoPlaying ? (
+                      <Pause className="h-3.5 w-3.5" />
+                    ) : (
+                      <Play className="h-3.5 w-3.5 translate-x-[1px]" />
+                    )}
+                  </button>
                 </div>
               </div>
             </motion.div>
