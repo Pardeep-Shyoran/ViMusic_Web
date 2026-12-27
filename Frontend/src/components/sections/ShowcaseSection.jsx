@@ -374,6 +374,7 @@ export function ShowcaseSection() {
                           alt={shot.title}
                           draggable={false}
                           loading={abs <= 2 ? 'eager' : 'lazy'}
+                          decoding="async"
                           className="h-full w-full object-cover object-top"
                         />
                         {isCenter && (
@@ -432,11 +433,11 @@ export function ShowcaseSection() {
                 </AnimatePresence>
 
                 <div className="flex items-center gap-3">
-                  {/* Clickable elastic dot indicators */}
+                  {/* Clickable elastic dot indicators (24px+ touch targets) */}
                   <div
                     role="tablist"
                     aria-label="Choose screenshot"
-                    className="glass-pill flex items-center gap-1.5 rounded-full px-3 py-2"
+                    className="glass-pill flex items-center gap-0 rounded-full px-1.5 py-1"
                   >
                     {SCREENSHOTS.map((shot, idx) => {
                       const active = idx === activeIndex
@@ -448,12 +449,17 @@ export function ShowcaseSection() {
                           aria-selected={active}
                           aria-label={`View ${shot.title}`}
                           onClick={() => setActiveIndex(idx)}
-                          className="relative h-2 rounded-full transition-all duration-300"
-                          style={{
-                            width: active ? 22 : 7,
-                            backgroundColor: active ? primary : 'rgba(255,255,255,0.24)',
-                          }}
-                        />
+                          className="flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-full px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="h-2 rounded-full transition-all duration-300"
+                            style={{
+                              width: active ? 22 : 7,
+                              backgroundColor: active ? primary : 'rgba(255,255,255,0.24)',
+                            }}
+                          />
+                        </button>
                       )
                     })}
                   </div>

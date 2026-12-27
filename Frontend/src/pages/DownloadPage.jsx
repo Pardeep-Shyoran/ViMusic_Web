@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   AlertCircle,
+  ArrowRight,
   Check,
   ChevronDown,
   Code2,
@@ -10,17 +11,17 @@ import {
   Download,
   ExternalLink,
   FlaskConical,
-  History,
+  MessageSquare,
   RefreshCw,
   ShieldCheck,
   Smartphone,
   Sparkles,
   Zap,
 } from 'lucide-react'
+import vimusicIcon from '../assets/vimusic-icon.png'
 import { useReleaseStore } from '../store/useReleaseStore'
 import { useThemeStore } from '../store/useThemeStore'
 import { formatBytes, formatDate, formatDownloadCount, truncateHash } from '../utils/formatters'
-import { GlassCard } from '../components/ui/GlassCard'
 
 const SPRING = { type: 'spring', stiffness: 360, damping: 32 }
 
@@ -47,12 +48,12 @@ function normalizeDigest(digest) {
   return String(digest).replace(/^sha256:/i, '')
 }
 
-function CopyHashTrigger({ digest }) {
+function CopyHashTrigger({ digest, accentPrimary }) {
   const [copied, setCopied] = useState(false)
   const cleanHash = normalizeDigest(digest)
 
   if (!cleanHash) {
-    return <span className="font-mono text-xs text-[#8f7f7d]">Checksum unavailable</span>
+    return <span className="font-mono text-xs text-[var(--text-muted)]">Unavailable</span>
   }
 
   const handleCopy = async () => {
@@ -77,17 +78,35 @@ function CopyHashTrigger({ digest }) {
       type="button"
       onClick={handleCopy}
       title={`Copy SHA-256: ${cleanHash}`}
-      className="group inline-flex max-w-full items-center gap-2 font-mono text-xs text-[#c4b5b2] underline-offset-4 transition hover:text-[#f6f1ef] hover:underline"
+      aria-label={copied ? 'SHA-256 copied to clipboard' : `Copy SHA-256 checksum ${cleanHash}`}
+      className="group inline-flex max-w-full cursor-pointer items-center gap-1.5 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
     >
       <span className="truncate">{truncateHash(digest)}</span>
-      {copied ? (
-        <span className="inline-flex shrink-0 items-center gap-1 text-emerald-300 no-underline">
-          <Check className="h-3.5 w-3.5" />
-          Copied
-        </span>
-      ) : (
-        <Copy className="h-3.5 w-3.5 shrink-0 text-[#8f7f7d] transition group-hover:text-[#f6f1ef]" />
-      )}
+      <AnimatePresence mode="wait" initial={false}>
+        {copied ? (
+          <motion.span
+            key="copied"
+            initial={{ opacity: 0, scale: 0.85 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.85 }}
+            className="inline-flex shrink-0 items-center gap-1 font-sans text-[11px] font-semibold"
+            style={{ color: accentPrimary }}
+          >
+            <Check className="h-3.5 w-3.5" />
+            Copied
+          </motion.span>
+        ) : (
+          <motion.span
+            key="copy"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="inline-flex shrink-0 text-[var(--text-muted)] transition-colors group-hover:text-[var(--text-primary)]"
+          >
+            <Copy className="h-3.5 w-3.5" />
+          </motion.span>
+        )}
+      </AnimatePresence>
     </button>
   )
 }
@@ -99,19 +118,25 @@ export function DownloadPage() {
   const loading = useReleaseStore((s) => s.loading)
   const source = useReleaseStore((s) => s.source)
   const loadReleases = useReleaseStore((s) => s.loadReleases)
+
   const accent = useThemeStore((s) => s.accent)
+  const glassMode = useThemeStore((s) => s.glassMode)
 
   const [historyOpen, setHistoryOpen] = useState(false)
 
-  const primary = accent?.primary || '#e09a97'
-  const pillBg = accent?.pillBg || '#8e4848'
-  const glow = accent?.glow || 'rgba(142, 72, 72, 0.45)'
+  const isSolid = glassMode === 'solid'
+  const cardSurface = isSolid ? 'apple-glass-card is-solid' : 'apple-glass-card'
+  const primary = accent?.primary || 'var(--text-primary)'
+  const pillBg = accent?.pillBg || 'rgba(255, 255, 255, 0.18)'
+  const glow = accent?.glow || 'rgba(255, 255, 255, 0.16)'
   const repoUrl = repoMeta?.html_url || 'https://github.com/Pardeep-Shyoran/ViMusic'
   const current = latestRelease || releases[0]
   const previousReleases = releases.filter((r) => r.tag_name !== current?.tag_name)
 
   const standardAsset = getAssetByKind(current?.assets, 'standard')
   const http3Asset = getAssetByKind(current?.assets, 'http3')
+  const primaryDownloadUrl = standardAsset?.browser_download_url || current?.html_url || repoUrl
+  const primarySizeLabel = standardAsset?.size ? formatBytes(standardAsset.size) : null
 
   const variants = [
     {
@@ -123,7 +148,7 @@ export function DownloadPage() {
       transport: 'OkHttp + Brotli',
       asset: standardAsset,
       fallbackName: 'app-standard-release.apk',
-      note: 'Best choice for most users — smallest download, stable networking, and fast startup.',
+      note: 'Smallest universal build with dependable networking and fast cold starts.',
     },
     {
       id: 'http3',
@@ -134,296 +159,335 @@ export function DownloadPage() {
       transport: 'kathttp3 / QUIC',
       asset: http3Asset,
       fallbackName: 'app-http3-release.apk',
-      note: 'Bundles the kathttp3 native engine for testing QUIC streaming on modern mobile networks.',
+      note: 'Bundles the native kathttp3 engine for testing QUIC on mobile networks.',
     },
   ]
 
   const installSteps = [
     {
       icon: Smartphone,
-      title: '1. Choose & download',
-      body: 'Grab app-standard-release.apk for everyday listening (or HTTP/3 to test QUIC). Requires Android 7.0+.',
+      title: 'Choose APK',
+      body: 'Grab Standard for daily listening or HTTP/3 to test QUIC. Android 7.0+.',
     },
     {
       icon: ShieldCheck,
-      title: '2. Allow sideloading',
-      body: 'Tap the APK and allow "Install unknown apps" when prompted. Verify the SHA-256 checksum above if desired.',
+      title: 'Allow install',
+      body: 'Enable "Install unknown apps" and verify the SHA-256 hash anytime.',
     },
     {
       icon: Sparkles,
-      title: '3. Live glass & blur',
-      body: 'Hardware frosted blur runs automatically on Android 12+; older versions fall back cleanly to tinted surfaces.',
+      title: 'Liquid Glass blur',
+      body: 'Hardware frosted blur on Android 12+, clean tonal fallback below.',
     },
     {
       icon: RefreshCw,
-      title: '4. Update in-app',
-      body: 'Settings → About checks GitHub Releases inside ViMusic so future updates stay effortless.',
+      title: 'In-app updates',
+      body: 'Settings → About checks GitHub Releases directly inside ViMusic.',
     },
   ]
 
   return (
-    <div className="px-4 pt-28 pb-24 sm:px-6 md:pt-32 lg:px-8">
+    <div className="px-4 pt-28 pb-24 sm:px-6 md:pt-36 lg:px-8">
       <div className="mx-auto max-w-6xl">
-        {/* Open header */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
+        {/* 1. Apple Release Hub Hero */}
+        <motion.section
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={SPRING}
-          className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-end"
+          className="relative flex flex-col items-center text-center"
         >
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="text-[11px] font-semibold tracking-[0.2em] text-[#c4b5b2]/80 uppercase">
-                Release Hub
-              </p>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#c4b5b2]">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    source === 'live' ? 'bg-emerald-400' : 'bg-amber-400'
-                  }`}
-                />
-                {source === 'live' ? 'Live GitHub data' : 'Cached release snapshot'}
-              </span>
+          {/* App icon with soft Monet ambient glow */}
+          <div className="relative mb-6">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-6 rounded-full opacity-55 blur-2xl transition-colors duration-700"
+              style={{ background: `radial-gradient(circle, ${glow}, transparent 70%)` }}
+            />
+            <div className="relative h-20 w-20 overflow-hidden rounded-[24px] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.75)] ring-1 ring-white/18 sm:h-24 sm:w-24 sm:rounded-[28px]">
+              <img
+                src={vimusicIcon}
+                alt="ViMusic app icon"
+                className="h-full w-full object-cover"
+                draggable={false}
+              />
             </div>
-
-            <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-[#f6f1ef] sm:text-5xl">
-              Download ViMusic
-            </h1>
-            <p className="mt-3 max-w-2xl text-base text-[#c4b5b2] sm:text-lg">
-              Signed GPL-3.0 APK builds straight from GitHub Releases with exact SHA-256 checksums,
-              install steps, and archived versions.
-            </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          {/* Quiet micro-label + live status dot + Refresh */}
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-[11px] font-semibold tracking-[0.18em] text-[var(--text-muted)] uppercase">
+            <span>Release Hub</span>
+            <span className="h-1 w-1 rounded-full bg-white/25" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 tracking-normal text-[var(--text-secondary)] normal-case">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  source === 'live' ? 'bg-emerald-400' : 'bg-amber-400'
+                }`}
+              />
+              {source === 'live' ? 'Live from GitHub' : 'Cached snapshot'}
+            </span>
             <button
               type="button"
               onClick={() => loadReleases(true)}
               disabled={loading}
-              className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#f6f1ef] transition hover:brightness-110 disabled:opacity-50"
+              aria-label="Refresh release data from GitHub"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium tracking-normal text-[var(--text-secondary)] normal-case transition-colors hover:bg-white/[0.08] hover:text-[var(--text-primary)] disabled:opacity-50"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
+              <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
+              <span>{loading ? 'Refreshing' : 'Refresh'}</span>
             </button>
+          </div>
+
+          {/* Dramatic two-tone display headline */}
+          <h1 className="mt-5 max-w-3xl text-[42px] leading-[1.05] font-extrabold tracking-tight text-balance sm:text-6xl lg:text-[68px]">
+            <span className="block text-[var(--text-primary)]">Get ViMusic.</span>
+            <span
+              className="block bg-clip-text text-transparent"
+              style={{
+                backgroundImage: `linear-gradient(120deg, var(--text-primary) 0%, ${primary} 58%, var(--text-secondary) 100%)`,
+              }}
+            >
+              For Android.
+            </span>
+          </h1>
+
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+            Signed GPL-3.0 builds straight from GitHub Releases — fast, tracker-free, and verified
+            with SHA-256 checksums.
+          </p>
+
+          {/* Primary Download CTA + quiet Changelog link */}
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+            <a
+              href={primaryDownloadUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] transition-all hover:scale-[1.02] hover:brightness-110 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              style={{
+                backgroundColor: pillBg,
+                boxShadow: `inset 0 1px 0 rgba(255,255,255,0.26), 0 18px 42px -12px ${glow}`,
+              }}
+            >
+              <Download className="h-4 w-4" />
+              <span>
+                Download {current?.tag_name || 'Latest'}
+                {primarySizeLabel ? ` · ${primarySizeLabel}` : ''}
+              </span>
+            </a>
 
             <Link
               to="/changelog"
-              className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#f6f1ef] transition hover:brightness-110"
+              className="group inline-flex items-center gap-1.5 rounded-full px-4 py-3 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
             >
-              <History className="h-3.5 w-3.5" />
-              <span>Changelog</span>
+              <span>Read Changelog</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
-        </motion.div>
 
-        {/* Latest release header meta */}
+          {current && (
+            <p className="mt-5 font-mono text-[11px] text-[var(--text-muted)]">
+              {current.tag_name} · Published {formatDate(current.published_at)} · Android 7.0+
+            </p>
+          )}
+        </motion.section>
+
+        {/* 2. Side-by-Side Build Comparison */}
         {current && (
-          <>
-            <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <span
-                  className="rounded-full px-3 py-1 font-mono text-xs font-bold text-white"
-                  style={{ backgroundColor: pillBg }}
+          <motion.section
+            aria-label="Choose your APK build"
+            initial={{ opacity: 0.96, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...SPRING, delay: 0.06 }}
+            className="mt-16 grid grid-cols-1 gap-5 md:grid-cols-2 lg:mt-20 lg:gap-6"
+          >
+            {variants.map((variant) => {
+              const Icon = variant.icon
+              const asset = variant.asset
+              const fileName = asset?.name || variant.fallbackName
+              const downloadUrl = asset?.browser_download_url || current.html_url
+              const sizeLabel = asset?.size ? formatBytes(asset.size) : '—'
+              const countLabel =
+                typeof asset?.download_count === 'number'
+                  ? formatDownloadCount(asset.download_count)
+                  : 'GitHub hosted'
+
+              return (
+                <article
+                  key={variant.id}
+                  className={`${cardSurface} relative flex flex-col overflow-hidden rounded-[36px] p-7 sm:p-9`}
                 >
-                  {current.tag_name}
-                </span>
-                <span className="text-base font-semibold text-[#f6f1ef]">
-                  {current.name || `ViMusic ${current.tag_name}`}
-                </span>
-                <span className="text-xs text-[#8f7f7d]">
-                  Published {formatDate(current.published_at)}
-                </span>
-              </div>
+                  {variant.recommended && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-24 -right-12 h-56 w-72 rounded-full opacity-25 blur-3xl transition-colors duration-700"
+                      style={{ background: `radial-gradient(circle, ${primary}, transparent 70%)` }}
+                    />
+                  )}
 
-              <a
-                href={current.html_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#c4b5b2] transition hover:text-[#f6f1ef]"
-              >
-                <span>View on GitHub</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </div>
-
-            {/* Flattened side-by-side glass APK cards */}
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ ...SPRING, delay: 0.06 }}
-              className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6"
-            >
-              {variants.map((variant) => {
-                const Icon = variant.icon
-                const asset = variant.asset
-                const fileName = asset?.name || variant.fallbackName
-                const downloadUrl = asset?.browser_download_url || current.html_url
-                const sizeLabel = asset?.size ? formatBytes(asset.size) : '—'
-                const countLabel =
-                  typeof asset?.download_count === 'number'
-                    ? formatDownloadCount(asset.download_count)
-                    : 'GitHub hosted'
-
-                return (
-                  <GlassCard
-                    key={variant.id}
-                    className="relative flex flex-col overflow-hidden rounded-3xl p-6 sm:p-7"
-                  >
-                    {variant.recommended && (
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -top-20 right-0 h-44 w-64 rounded-full opacity-25 blur-3xl"
-                        style={{
-                          background: `radial-gradient(circle, ${primary}, ${pillBg}, transparent 70%)`,
-                        }}
-                      />
-                    )}
-
-                    <div className="relative z-10 flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/[0.06]">
-                          <Icon
-                            className="h-5 w-5"
-                            style={{ color: variant.recommended ? primary : '#c4b5b2' }}
-                          />
-                        </div>
-                        <div>
-                          <h2 className="text-xl font-bold text-[#f6f1ef]">{variant.title}</h2>
-                          <p className="font-mono text-[11px] text-[#8f7f7d]">
-                            {variant.transport}
-                          </p>
-                        </div>
-                      </div>
-
+                  <div className="relative z-10 flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
                       <span
-                        className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
-                          variant.recommended ? 'text-white' : 'bg-white/[0.07] text-[#c4b5b2]'
-                        }`}
-                        style={variant.recommended ? { backgroundColor: pillBg } : undefined}
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/[0.07]"
+                        style={{ color: variant.recommended ? primary : 'var(--text-secondary)' }}
                       >
-                        {variant.badge}
+                        <Icon className="h-5 w-5" />
                       </span>
+                      <div>
+                        <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+                          {variant.title}
+                        </h2>
+                        <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                          {variant.transport}
+                        </p>
+                      </div>
                     </div>
 
-                    <p className="relative z-10 mt-4 text-sm leading-relaxed text-[#c4b5b2]">
-                      {variant.note}
-                    </p>
-
-                    {/* Single borderless tonal metadata strip */}
-                    <dl className="tonal-surface relative z-10 mt-5 grid grid-cols-2 gap-4 rounded-2xl p-4 text-xs">
-                      <div>
-                        <dt className="text-[#8f7f7d]">File size</dt>
-                        <dd className="mt-0.5 font-mono text-base font-semibold text-[#f6f1ef]">
-                          {sizeLabel}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-[#8f7f7d]">Downloads</dt>
-                        <dd className="mt-0.5 font-mono text-base font-semibold text-[#f6f1ef]">
-                          {countLabel}
-                        </dd>
-                      </div>
-                      <div className="col-span-2">
-                        <dt className="text-[#8f7f7d]">Filename</dt>
-                        <dd className="mt-0.5 truncate font-mono text-xs text-[#f6f1ef]/90">
-                          {fileName}
-                        </dd>
-                      </div>
-                      <div className="col-span-2">
-                        <dt className="mb-1 text-[#8f7f7d]">SHA-256</dt>
-                        <dd>
-                          <CopyHashTrigger digest={asset?.digest} />
-                        </dd>
-                      </div>
-                    </dl>
-
-                    <a
-                      href={downloadUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`relative z-10 mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3.5 text-sm font-semibold transition-all hover:scale-[1.01] active:scale-[0.98] ${
+                    <span
+                      className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold ${
                         variant.recommended
-                          ? 'text-white shadow-lg hover:brightness-110'
-                          : 'bg-white/[0.08] text-[#f6f1ef] hover:bg-white/[0.14]'
+                          ? 'text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]'
+                          : 'bg-white/[0.07] text-[var(--text-secondary)]'
                       }`}
-                      style={
-                        variant.recommended
-                          ? {
-                              backgroundColor: pillBg,
-                              boxShadow: `0 10px 26px -10px ${glow}`,
-                            }
-                          : undefined
-                      }
+                      style={variant.recommended ? { backgroundColor: pillBg } : undefined}
                     >
-                      <Download className="h-4 w-4" />
-                      <span>Download {fileName}</span>
-                    </a>
-                  </GlassCard>
-                )
-              })}
-            </motion.div>
-          </>
+                      {variant.badge}
+                    </span>
+                  </div>
+
+                  <p className="relative z-10 mt-4 text-[15px] leading-relaxed text-[var(--text-secondary)]">
+                    {variant.note}
+                  </p>
+
+                  {/* Borderless tonal 2x2 spec block */}
+                  <dl className="tonal-surface relative z-10 mt-6 grid grid-cols-2 gap-x-5 gap-y-4 rounded-[24px] p-5">
+                    <div>
+                      <dt className="text-[11px] font-medium tracking-wider text-[var(--text-muted)] uppercase">
+                        File size
+                      </dt>
+                      <dd className="mt-1 font-mono text-base font-semibold text-[var(--text-primary)]">
+                        {sizeLabel}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] font-medium tracking-wider text-[var(--text-muted)] uppercase">
+                        Downloads
+                      </dt>
+                      <dd className="mt-1 font-mono text-base font-semibold text-[var(--text-primary)]">
+                        {countLabel}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-medium tracking-wider text-[var(--text-muted)] uppercase">
+                        Filename
+                      </dt>
+                      <dd className="mt-1 truncate font-mono text-xs text-[var(--text-primary)]/90">
+                        {fileName}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-medium tracking-wider text-[var(--text-muted)] uppercase">
+                        SHA-256
+                      </dt>
+                      <dd className="mt-1">
+                        <CopyHashTrigger digest={asset?.digest} accentPrimary={primary} />
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <a
+                    href={downloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`relative z-10 mt-7 inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold transition-all hover:scale-[1.01] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/45 ${
+                      variant.recommended
+                        ? 'text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24)] hover:brightness-110'
+                        : 'glass-pill text-[var(--text-primary)] hover:bg-white/[0.13]'
+                    }`}
+                    style={
+                      variant.recommended
+                        ? {
+                            backgroundColor: pillBg,
+                            boxShadow: `inset 0 1px 0 rgba(255,255,255,0.22), 0 12px 30px -12px ${glow}`,
+                          }
+                        : undefined
+                    }
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>Download {variant.title}</span>
+                  </a>
+                </article>
+              )
+            })}
+          </motion.section>
         )}
 
-        {/* Installation & sideload guide */}
-        <section aria-labelledby="install-guide-heading" className="mt-16">
-          <div className="mb-6">
-            <p className="text-[11px] font-semibold tracking-[0.2em] text-[#c4b5b2]/80 uppercase">
+        {/* 3. "Set up in seconds." 4-step Apple Grid */}
+        <section aria-labelledby="install-guide-heading" className="mt-20">
+          <div className="mb-7">
+            <p className="text-[11px] font-semibold tracking-[0.2em] text-[var(--text-muted)] uppercase">
               Setup
             </p>
             <h2
               id="install-guide-heading"
-              className="mt-2 text-2xl font-bold tracking-tight text-[#f6f1ef] sm:text-3xl"
+              className="mt-2 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl"
             >
-              Android install &amp; sideload guide
+              Set up in seconds.
             </h2>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {installSteps.map((step) => {
+            {installSteps.map((step, index) => {
               const Icon = step.icon
               return (
-                <div key={step.title} className="tonal-surface rounded-2xl p-5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.06]">
-                    <Icon className="h-4 w-4" style={{ color: primary }} />
+                <div key={step.title} className={`${cardSurface} flex flex-col rounded-[28px] p-6`}>
+                  <div className="flex items-center justify-between">
+                    <span
+                      className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/[0.07]"
+                      style={{ color: primary }}
+                    >
+                      <Icon className="h-4.5 w-4.5" />
+                    </span>
+                    <span className="font-mono text-xs text-[var(--text-muted)]">0{index + 1}</span>
                   </div>
-                  <h3 className="mt-4 text-sm font-semibold text-[#f6f1ef]">{step.title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#c4b5b2]">{step.body}</p>
+                  <h3 className="mt-5 text-[15px] font-semibold text-[var(--text-primary)]">
+                    {step.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                    {step.body}
+                  </p>
                 </div>
               )
             })}
           </div>
         </section>
 
-        {/* Expandable previous releases */}
-        <section aria-labelledby="older-releases-heading" className="mt-16">
-          <div className="border-y border-white/[0.08]">
+        {/* 4. Previous Releases Archive */}
+        <section aria-labelledby="older-releases-heading" className="mt-14">
+          <div className={`${cardSurface} overflow-hidden rounded-[32px]`}>
             <button
               type="button"
               aria-expanded={historyOpen}
               aria-controls="older-releases-panel"
               onClick={() => setHistoryOpen((prev) => !prev)}
-              className="flex w-full items-center justify-between gap-4 py-5 text-left transition hover:text-white"
+              className="flex w-full cursor-pointer items-center justify-between gap-4 px-7 py-6 text-left transition-colors hover:bg-white/[0.025] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 sm:px-8"
             >
               <div>
                 <h2
                   id="older-releases-heading"
-                  className="text-lg font-bold text-[#f6f1ef] sm:text-xl"
+                  className="text-xl font-bold tracking-tight text-[var(--text-primary)]"
                 >
                   Previous releases
                 </h2>
-                <p className="mt-0.5 text-xs text-[#c4b5b2] sm:text-sm">
-                  {previousReleases.length} archived versions (
+                <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                  {previousReleases.length} archived versions
                   {previousReleases.length > 0
-                    ? `${previousReleases[previousReleases.length - 1].tag_name} – ${previousReleases[0].tag_name}`
-                    : 'none'}
-                  )
+                    ? ` (${previousReleases[previousReleases.length - 1].tag_name} – ${previousReleases[0].tag_name})`
+                    : ''}
                 </p>
               </div>
               <motion.span
                 animate={{ rotate: historyOpen ? 180 : 0 }}
                 transition={SPRING}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[#c4b5b2]"
+                className="apple-expand-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)]"
               >
                 <ChevronDown className="h-4 w-4" />
               </motion.span>
@@ -437,109 +501,122 @@ export function DownloadPage() {
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
+                  className="overflow-hidden border-t border-white/[0.08]"
                 >
-                  <div className="overflow-x-auto border-t border-white/[0.06] pb-4">
-                    <table className="w-full min-w-[640px] text-left text-sm">
-                      <thead className="text-[11px] font-semibold tracking-wide text-[#8f7f7d] uppercase">
-                        <tr>
-                          <th className="py-3.5 pr-4">Version</th>
-                          <th className="px-4 py-3.5">Published</th>
-                          <th className="px-4 py-3.5">Assets</th>
-                          <th className="py-3.5 pl-4 text-right">Notes</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/[0.06]">
-                        {previousReleases.map((release) => {
-                          const apkAssets = (release.assets || []).filter((a) =>
-                            /\.apk$/i.test(a.name)
-                          )
-                          return (
-                            <tr key={release.id || release.tag_name}>
-                              <td className="py-4 pr-4 whitespace-nowrap">
-                                <span className="font-mono text-xs font-semibold text-[#f6f1ef]">
-                                  {release.tag_name}
+                  <ul className="divide-y divide-white/[0.08]">
+                    {previousReleases.map((release) => {
+                      const apkAssets = (release.assets || []).filter((a) => /\.apk$/i.test(a.name))
+                      return (
+                        <li
+                          key={release.id || release.tag_name}
+                          className="flex flex-col gap-3 px-7 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8"
+                        >
+                          <div className="flex flex-wrap items-center gap-3">
+                            <span
+                              className="rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold"
+                              style={{ backgroundColor: `${pillBg}44`, color: primary }}
+                            >
+                              {release.tag_name}
+                            </span>
+                            <span className="text-xs text-[var(--text-secondary)]">
+                              {formatDate(release.published_at)}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            {apkAssets.map((asset) => (
+                              <a
+                                key={asset.name}
+                                href={asset.browser_download_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="tonal-surface inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:bg-white/[0.11]"
+                              >
+                                <Download className="h-3 w-3" style={{ color: primary }} />
+                                <span>{asset.kind === 'http3' ? 'HTTP/3' : 'Standard'}</span>
+                                <span className="text-[var(--text-muted)]">
+                                  {formatBytes(asset.size)}
                                 </span>
-                              </td>
-                              <td className="px-4 py-4 whitespace-nowrap text-xs text-[#c4b5b2]">
-                                {formatDate(release.published_at)}
-                              </td>
-                              <td className="px-4 py-4">
-                                <div className="flex flex-wrap gap-2">
-                                  {apkAssets.length > 0 ? (
-                                    apkAssets.map((asset) => (
-                                      <a
-                                        key={asset.name}
-                                        href={asset.browser_download_url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="tonal-surface inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] text-[#f6f1ef] transition hover:bg-white/[0.12]"
-                                      >
-                                        <Download className="h-3 w-3" style={{ color: primary }} />
-                                        <span>{asset.name}</span>
-                                        <span className="text-[#8f7f7d]">
-                                          {formatBytes(asset.size)}
-                                        </span>
-                                      </a>
-                                    ))
-                                  ) : (
-                                    <span className="text-xs text-[#8f7f7d]">No APK attached</span>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="py-4 pl-4 text-right whitespace-nowrap">
-                                <a
-                                  href={release.html_url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-xs font-medium text-[#c4b5b2] transition hover:text-[#f6f1ef]"
-                                >
-                                  <span>GitHub</span>
-                                  <ExternalLink className="h-3 w-3" />
-                                </a>
-                              </td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                              </a>
+                            ))}
+                            <a
+                              href={release.html_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                            >
+                              <span>GitHub</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ul>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
         </section>
 
-        {/* Build from source */}
-        <GlassCard className="mt-10 flex flex-col items-start justify-between gap-5 rounded-3xl p-6 sm:flex-row sm:items-center sm:p-7">
+        {/* 5. Open Source / Build from Source Strip */}
+        <section
+          aria-label="Open source repository"
+          className={`${cardSurface} mt-6 flex flex-col items-start justify-between gap-6 rounded-[32px] p-7 sm:flex-row sm:items-center sm:p-8`}
+        >
           <div className="flex items-start gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/[0.06]">
-              <Code2 className="h-5 w-5" style={{ color: primary }} />
-            </div>
+            <span
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/[0.07]"
+              style={{ color: primary }}
+            >
+              <Code2 className="h-5 w-5" />
+            </span>
             <div>
-              <h3 className="text-base font-semibold text-[#f6f1ef] sm:text-lg">
-                Prefer building from source?
-              </h3>
-              <p className="mt-1 text-sm text-[#c4b5b2]">
-                ViMusic is 100% open source under GPL-3.0. Inspect commits, open issues, or compile
-                your own APK with Gradle.
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+                Open source. Build it yourself.
+              </h2>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                Inspect every commit under GPL-3.0, compile with Gradle, or report issues on GitHub.
               </p>
             </div>
           </div>
 
-          <a
-            href={repoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white/[0.08] px-5 py-2.5 text-sm font-semibold text-[#f6f1ef] transition hover:bg-white/[0.14]"
-          >
-            <GitHubIcon className="h-4 w-4" />
-            <span>View Source</span>
-          </a>
-        </GlassCard>
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            <a
+              href={repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="glass-pill inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-white/[0.13]"
+            >
+              <GitHubIcon className="h-4 w-4" />
+              <span>Repository</span>
+            </a>
+            <a
+              href={`${repoUrl}/issues`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
+            >
+              <MessageSquare className="h-4 w-4" />
+              <span>Issues</span>
+            </a>
+          </div>
+        </section>
+
+        <p className="mt-8 text-center text-xs text-[var(--text-muted)]">
+          Provided strictly for{' '}
+          <strong className="font-semibold text-[var(--text-secondary)]">
+            experimental and study purposes only
+          </strong>{' '}
+          —{' '}
+          <strong className="font-semibold text-[var(--text-secondary)]">
+            commercial use is strictly prohibited
+          </strong>
+          .
+        </p>
 
         {source !== 'live' && (
-          <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-[#8f7f7d]">
+          <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-[var(--text-muted)]">
             <AlertCircle className="h-3.5 w-3.5" />
             GitHub API was temporarily unavailable or rate-limited; displaying the verified static
             release snapshot.

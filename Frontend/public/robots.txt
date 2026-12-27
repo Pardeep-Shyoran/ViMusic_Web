@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+# AI & agentic browsing guide
+# /llms.txt
+
+Sitemap: /sitemap.xml

@@ -1,12 +1,13 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { ArrowRight, Check, Download, FlaskConical, ShieldCheck, Zap } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ArrowRight, Download, FlaskConical, Zap } from 'lucide-react'
+import vimusicIcon from '../../assets/vimusic-icon.png'
 import { useReleaseStore } from '../../store/useReleaseStore'
 import { useThemeStore } from '../../store/useThemeStore'
 import { formatBytes, formatDownloadCount } from '../../utils/formatters'
-import { GlassCard } from '../ui/GlassCard'
 
-const SPRING = { type: 'spring', stiffness: 320, damping: 28 }
+const SPRING = { type: 'spring', stiffness: 360, damping: 32 }
 
 function pickAsset(assets, kind) {
   if (!Array.isArray(assets)) return null
@@ -19,11 +20,16 @@ function pickAsset(assets, kind) {
 }
 
 export function DownloadCTASection() {
+  const [selectedId, setSelectedId] = useState('standard')
+
   const latestRelease = useReleaseStore((s) => s.latestRelease)
   const accent = useThemeStore((s) => s.accent)
-  const primary = accent?.primary || '#e09a97'
-  const pillBg = accent?.pillBg || '#8e4848'
-  const glow = accent?.glow || 'rgba(142, 72, 72, 0.45)'
+  const glassMode = useThemeStore((s) => s.glassMode)
+
+  const isSolid = glassMode === 'solid'
+  const primary = accent?.primary || 'var(--text-primary)'
+  const pillBg = accent?.pillBg || 'rgba(255, 255, 255, 0.18)'
+  const glow = accent?.glow || 'rgba(255, 255, 255, 0.16)'
 
   const standardAsset = pickAsset(latestRelease?.assets, 'standard')
   const http3Asset = pickAsset(latestRelease?.assets, 'http3')
@@ -31,206 +37,256 @@ export function DownloadCTASection() {
   const fallbackUrl =
     latestRelease?.html_url || 'https://github.com/Pardeep-Shyoran/ViMusic/releases/latest'
 
-  const cards = [
+  const builds = [
     {
       id: 'standard',
+      label: 'Standard',
       badge: 'Recommended',
       icon: Zap,
-      title: 'Standard APK',
       fileName: standardAsset?.name || 'app-standard-release.apk',
       size: standardAsset?.size ? formatBytes(standardAsset.size) : '4.5 MB',
       downloads:
         typeof standardAsset?.download_count === 'number'
           ? formatDownloadCount(standardAsset.download_count)
-          : null,
+          : 'GitHub hosted',
       transport: 'OkHttp + Brotli',
-      description:
-        'Lightweight daily driver tuned for minimal storage footprint and fast startup on Android 7.0+.',
+      note: 'Smallest universal APK with proven stability and fast startup.',
       url: standardAsset?.browser_download_url || fallbackUrl,
-      features: [
-        'Smallest APK footprint (~4× lighter)',
-        'Proven OkHttp + Brotli compression',
-        'Android 12+ blur with clean fallback',
-        'In-app GitHub release updater',
-      ],
-      recommended: true,
     },
     {
       id: 'http3',
-      badge: 'Experimental HTTP/3',
+      label: 'HTTP/3',
+      badge: 'Experimental',
       icon: FlaskConical,
-      title: 'HTTP/3 APK',
       fileName: http3Asset?.name || 'app-http3-release.apk',
       size: http3Asset?.size ? formatBytes(http3Asset.size) : '17.7 MB',
       downloads:
         typeof http3Asset?.download_count === 'number'
           ? formatDownloadCount(http3Asset.download_count)
-          : null,
+          : 'GitHub hosted',
       transport: 'kathttp3 / QUIC',
-      description:
-        'Ships the native kathttp3 transport layer for testing QUIC handshakes on mobile networks.',
+      note: 'Native kathttp3 engine for testing QUIC streaming on mobile networks.',
       url: http3Asset?.browser_download_url || fallbackUrl,
-      features: [
-        'Bundled kathttp3 native QUIC engine',
-        'Smoother Wi-Fi to cellular handoffs',
-        'Identical UI, lyrics, EQ & downloads',
-        'Easy to swap back to Standard anytime',
-      ],
-      recommended: false,
     },
   ]
+
+  const activeBuild = builds.find((b) => b.id === selectedId) || builds[0]
+  const ActiveIcon = activeBuild.icon
 
   return (
     <section
       id="download-cta"
       aria-labelledby="download-cta-heading"
-      className="relative px-4 py-20 sm:px-6 md:py-24 lg:px-8"
+      className="relative px-4 py-20 sm:px-6 md:py-28 lg:px-8"
     >
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-5xl">
         <motion.div
-          initial={{ opacity: 0.96, y: 14 }}
+          initial={{ opacity: 0.96, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={SPRING}
-          className="mx-auto max-w-2xl text-center"
+          className={`apple-glass-card relative overflow-hidden rounded-[36px] px-6 py-14 text-center sm:rounded-[40px] sm:px-12 sm:py-16 lg:px-16 lg:py-20 ${
+            isSolid ? 'is-solid' : ''
+          }`}
         >
-          <p className="text-[11px] font-semibold tracking-[0.2em] text-[#c4b5b2]/80 uppercase">
-            Release {latestTag}
-          </p>
-          <h2
-            id="download-cta-heading"
-            className="mt-3 text-balance text-3xl font-bold tracking-tight text-[#f6f1ef] sm:text-4xl lg:text-5xl"
-          >
-            Choose your build.
-          </h2>
-          <p className="mt-3.5 text-base leading-relaxed text-[#c4b5b2]">
-            Both signed GPL-3.0 builds share identical features — only the networking stack differs.
-          </p>
-        </motion.div>
+          {/* Ambient Monet halo behind top stage */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-28 left-1/2 h-72 w-[540px] -translate-x-1/2 rounded-full opacity-40 blur-[100px] transition-colors duration-700"
+            style={{ background: `radial-gradient(circle, ${glow}, transparent 70%)` }}
+          />
 
-        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6">
-          {cards.map((card, index) => {
-            const Icon = card.icon
-            return (
-              <motion.div
-                key={card.id}
-                initial={{ opacity: 0.96, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ ...SPRING, delay: index * 0.05 }}
-                className="flex"
+          <div className="relative z-10 flex flex-col items-center">
+            {/* Rounded ViMusic icon */}
+            <div className="relative mb-6">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-5 rounded-full opacity-60 blur-2xl transition-colors duration-700"
+                style={{ background: `radial-gradient(circle, ${glow}, transparent 72%)` }}
+              />
+              <div className="relative h-18 w-18 overflow-hidden rounded-[22px] shadow-[0_20px_48px_-12px_rgba(0,0,0,0.75)] ring-1 ring-white/18 sm:h-20 sm:w-20 sm:rounded-[24px]">
+                <img
+                  src={vimusicIcon}
+                  alt="ViMusic app icon"
+                  className="h-full w-full object-cover"
+                  draggable={false}
+                />
+              </div>
+            </div>
+
+            {/* Quiet micro-label */}
+            <div className="flex items-center gap-2.5 text-[11px] font-semibold tracking-[0.2em] text-[var(--text-muted)] uppercase">
+              <span>Get ViMusic</span>
+              <span className="h-1 w-1 rounded-full bg-white/25" aria-hidden="true" />
+              <span className="font-mono tracking-normal text-[var(--text-secondary)] normal-case">
+                {latestTag}
+              </span>
+            </div>
+
+            {/* Two-tone display headline */}
+            <h2
+              id="download-cta-heading"
+              className="mt-4 max-w-2xl text-4xl leading-[1.06] font-extrabold tracking-tight text-balance sm:text-5xl lg:text-[58px]"
+            >
+              <span className="block text-[var(--text-primary)]">Ready to listen.</span>
+              <span
+                className="block bg-clip-text text-transparent"
+                style={{
+                  backgroundImage: `linear-gradient(120deg, var(--text-primary) 0%, ${primary} 56%, var(--text-secondary) 100%)`,
+                }}
               >
-                <GlassCard
-                  hover
-                  className="relative flex h-full w-full flex-col overflow-hidden rounded-3xl p-6 sm:p-8"
-                >
-                  {card.recommended && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -top-24 left-1/2 h-44 w-80 -translate-x-1/2 rounded-full opacity-25 blur-3xl"
-                      style={{
-                        background: `radial-gradient(circle, ${primary}, ${pillBg}, transparent 70%)`,
-                      }}
-                    />
-                  )}
+                Free and open source.
+              </span>
+            </h2>
 
-                  <div className="relative z-10 flex items-center justify-between gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/[0.06]">
-                      <Icon
-                        className="h-5 w-5"
-                        style={{ color: card.recommended ? primary : '#c4b5b2' }}
-                      />
-                    </div>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+              Direct signed APK builds from GitHub Releases. Pick your networking stack and start
+              listening in seconds.
+            </p>
 
-                    <span
-                      className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
-                        card.recommended ? 'text-white' : 'bg-white/[0.07] text-[#c4b5b2]'
-                      }`}
-                      style={card.recommended ? { backgroundColor: pillBg } : undefined}
-                    >
-                      {card.badge}
-                    </span>
-                  </div>
-
-                  <div className="relative z-10 mt-6">
-                    <h3 className="text-2xl font-bold tracking-tight text-[#f6f1ef]">
-                      {card.title}
-                    </h3>
-                    <p className="mt-1.5 font-mono text-xs text-[#c4b5b2]/80">
-                      {card.fileName} · {card.transport}
-                      {card.downloads ? ` · ${card.downloads}` : ''}
-                    </p>
-
-                    <div className="mt-5 flex items-baseline gap-2">
-                      <span className="font-mono text-3xl font-bold tracking-tight text-[#f6f1ef] sm:text-4xl">
-                        {card.size}
-                      </span>
-                      <span className="text-xs font-medium text-[#8f7f7d] uppercase">APK</span>
-                    </div>
-
-                    <p className="mt-3 text-sm leading-relaxed text-[#c4b5b2]">
-                      {card.description}
-                    </p>
-                  </div>
-
-                  <ul className="relative z-10 mt-6 flex-1 space-y-2.5 border-t border-white/[0.08] pt-6">
-                    {card.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2.5 text-sm text-[#f6f1ef]/90">
-                        <Check
-                          className="mt-0.5 h-4 w-4 shrink-0"
-                          style={{ color: card.recommended ? primary : '#8f7f7d' }}
-                        />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <a
-                    href={card.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`relative z-10 mt-7 inline-flex w-full items-center justify-center gap-2.5 rounded-full px-6 py-3.5 text-sm font-semibold transition-all duration-200 hover:scale-[1.01] active:scale-[0.98] ${
-                      card.recommended
-                        ? 'text-white shadow-lg hover:brightness-110'
-                        : 'bg-white/[0.08] text-[#f6f1ef] hover:bg-white/[0.14]'
+            {/* Interactive Segmented Build Switcher */}
+            <div
+              role="tablist"
+              aria-label="Choose APK networking build"
+              className="mt-9 inline-flex flex-wrap items-center justify-center gap-1 rounded-full border border-white/[0.11] bg-white/[0.05] p-1 backdrop-blur-2xl"
+            >
+              {builds.map((build) => {
+                const Icon = build.icon
+                const isActive = build.id === selectedId
+                return (
+                  <button
+                    key={build.id}
+                    role="tab"
+                    type="button"
+                    aria-selected={isActive}
+                    onClick={() => setSelectedId(build.id)}
+                    className={`relative inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 sm:text-[13px] ${
+                      isActive
+                        ? 'text-white'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
-                    style={
-                      card.recommended
-                        ? {
-                            backgroundColor: pillBg,
-                            boxShadow: `0 10px 28px -10px ${glow}`,
-                          }
-                        : undefined
-                    }
                   >
-                    <Download className="h-4 w-4" />
-                    <span>Download {card.title}</span>
-                  </a>
-                </GlassCard>
-              </motion.div>
-            )
-          })}
-        </div>
+                    {isActive && (
+                      <motion.span
+                        layoutId="home-download-variant"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 z-0 rounded-full border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
+                        style={{ backgroundColor: pillBg }}
+                      />
+                    )}
+                    <Icon className="relative z-10 h-3.5 w-3.5" />
+                    <span className="relative z-10">
+                      {build.label} · {build.size}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
 
-        <motion.div
-          initial={{ opacity: 0.96, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={SPRING}
-          className="mt-8 flex flex-wrap items-center justify-center gap-3 text-sm text-[#c4b5b2]"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4" style={{ color: primary }} />
-            Need SHA-256 checksums, install steps, or older builds?
-          </span>
-          <Link
-            to="/download"
-            className="group inline-flex items-center gap-1.5 font-semibold transition hover:opacity-85"
-            style={{ color: primary }}
-          >
-            <span>Open Download Hub</span>
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
+            {/* Morphing Tonal Summary Panel */}
+            <div className="mt-6 w-full max-w-2xl">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeBuild.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22, ease: 'easeOut' }}
+                  className="tonal-surface rounded-[24px] p-5 text-left sm:p-6"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
+                    <div className="flex items-center gap-2.5">
+                      <ActiveIcon className="h-4 w-4" style={{ color: primary }} />
+                      <span className="text-sm font-semibold text-[var(--text-primary)]">
+                        {activeBuild.label} APK
+                      </span>
+                      <span
+                        className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                        style={{ backgroundColor: `${pillBg}44`, color: primary }}
+                      >
+                        {activeBuild.badge}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[var(--text-secondary)]">{activeBuild.note}</p>
+                  </div>
+
+                  <dl className="grid grid-cols-2 gap-x-5 gap-y-3 border-t border-white/[0.08] pt-4 sm:grid-cols-4">
+                    <div>
+                      <dt className="text-[10px] font-medium tracking-wider text-[var(--text-muted)] uppercase">
+                        Size
+                      </dt>
+                      <dd className="mt-0.5 font-mono text-sm font-semibold text-[var(--text-primary)]">
+                        {activeBuild.size}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[10px] font-medium tracking-wider text-[var(--text-muted)] uppercase">
+                        Downloads
+                      </dt>
+                      <dd className="mt-0.5 font-mono text-sm font-semibold text-[var(--text-primary)]">
+                        {activeBuild.downloads}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[10px] font-medium tracking-wider text-[var(--text-muted)] uppercase">
+                        Engine
+                      </dt>
+                      <dd className="mt-0.5 font-mono text-xs font-medium text-[var(--text-primary)]">
+                        {activeBuild.transport}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[10px] font-medium tracking-wider text-[var(--text-muted)] uppercase">
+                        File
+                      </dt>
+                      <dd
+                        className="mt-0.5 truncate font-mono text-xs text-[var(--text-secondary)]"
+                        title={activeBuild.fileName}
+                      >
+                        {activeBuild.fileName}
+                      </dd>
+                    </div>
+                  </dl>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            {/* Primary Download Pill + Archive Link */}
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              <a
+                href={activeBuild.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-semibold text-white transition-all hover:scale-[1.02] hover:brightness-110 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                style={{
+                  backgroundColor: pillBg,
+                  boxShadow: `inset 0 1px 0 rgba(255,255,255,0.26), 0 18px 42px -12px ${glow}`,
+                }}
+              >
+                <Download className="h-4 w-4" />
+                <span>Download {activeBuild.label} APK</span>
+              </a>
+
+              <Link
+                to="/download"
+                className="group inline-flex items-center gap-1.5 rounded-full px-4 py-3 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+              >
+                <span>Checksums &amp; archive</span>
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            </div>
+
+            {/* Calm Apple specs strip */}
+            <p className="mt-8 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-[var(--text-muted)]">
+              <span>Android 7.0+</span>
+              <span aria-hidden="true">·</span>
+              <span>Signed universal APK</span>
+              <span aria-hidden="true">·</span>
+              <span>In-app updater</span>
+              <span aria-hidden="true">·</span>
+              <span>GPL-3.0</span>
+            </p>
+          </div>
         </motion.div>
       </div>
     </section>

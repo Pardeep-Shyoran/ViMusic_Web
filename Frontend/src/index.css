@@ -174,4 +174,94 @@ html[data-surface='amoled'] {
     -webkit-backdrop-filter: none;
     box-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.68);
   }
+
+  .apple-glass-card {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.095) 0%,
+      rgba(255, 255, 255, 0.04) 44%,
+      rgba(255, 255, 255, 0.015) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    backdrop-filter: blur(32px) saturate(180%);
+    -webkit-backdrop-filter: blur(32px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      inset 1px 0 0 rgba(255, 255, 255, 0.06),
+      0 28px 72px -30px rgba(0, 0, 0, 0.68);
+    transition:
+      border-color 260ms ease,
+      box-shadow 260ms ease,
+      background-color 260ms ease;
+  }
+
+  .apple-glass-card:hover {
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  html[data-surface='amoled'] .apple-glass-card {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.065) 0%,
+      rgba(255, 255, 255, 0.025) 48%,
+      rgba(0, 0, 0, 0.42) 100%
+    );
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      inset 1px 0 0 rgba(255, 255, 255, 0.05),
+      0 32px 84px -32px rgba(0, 0, 0, 0.92);
+  }
+
+  html[data-surface='amoled'] .apple-glass-card:hover {
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  .apple-glass-card.is-solid,
+  html[data-surface='amoled'] .apple-glass-card.is-solid {
+    background: var(--solid-bg);
+    border-color: var(--solid-border);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: 0 20px 52px -24px rgba(0, 0, 0, 0.78);
+  }
+
+  .apple-glass-card.is-solid:hover,
+  html[data-surface='amoled'] .apple-glass-card.is-solid:hover {
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  .apple-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 8px 24px -10px rgba(0, 0, 0, 0.55);
+    color: var(--text-primary);
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      transform 140ms ease;
+  }
+
+  .apple-expand-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+
+  .apple-expand-btn:active {
+    transform: scale(0.92);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .apple-expand-btn:active {
+      transform: none;
+    }
+  }
 }

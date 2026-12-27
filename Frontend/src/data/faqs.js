@@ -31,8 +31,8 @@ export const FAQS = [
   },
   {
     id: 'legal-disclaimer',
-    question: 'Is ViMusic affiliated with YouTube or Google?',
+    question: 'Is ViMusic affiliated with YouTube or Google, or intended for commercial use?',
     answer:
-      'No. ViMusic is an independent, community-maintained open-source project. It is not affiliated with, funded, authorized, endorsed by, or in any way officially connected with YouTube, Google LLC, or any of their subsidiaries or affiliates.',
+      'No. ViMusic is an independent, community-maintained open-source project and is not affiliated with, funded, authorized, endorsed by, or officially connected with YouTube, Google LLC, or any of their subsidiaries or affiliates. It is intended strictly for experimental and educational (study) purposes only — commercial use is strictly prohibited.',
   },
 ]

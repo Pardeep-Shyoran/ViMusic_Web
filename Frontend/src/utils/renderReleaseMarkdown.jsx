@@ -9,7 +9,8 @@ function isSafeUrl(url) {
 
 function renderInline(text, keyPrefix) {
   const nodes = []
-  const pattern = /(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s)<>\]]+)/g
+  const pattern =
+    /(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s)<>\]]+|\*[^*\s](?:[^*\n]*[^*\s])?\*)/g
 
   let lastIndex = 0
   let match
@@ -45,6 +46,12 @@ function renderInline(text, keyPrefix) {
         <strong key={key} className="font-semibold text-white">
           {renderInline(token.slice(2, -2), `${key}-b`)}
         </strong>
+      )
+    } else if (token.length > 2 && token.startsWith('*') && token.endsWith('*')) {
+      nodes.push(
+        <em key={key} className="italic text-[var(--text-secondary)]">
+          {renderInline(token.slice(1, -1), `${key}-em`)}
+        </em>
       )
     } else if (token.startsWith('`') && token.endsWith('`')) {
       nodes.push(

@@ -1,0 +1,33 @@
+# ViMusic
+
+> Open-source Android application for ad-free music streaming from YouTube Music, actively maintained by @Pardeep-Shyoran with Liquid Glass UI, wavy seekbar controls, synchronized lyrics, offline downloads, and optional HTTP/3 transport.
+
+## Key Links
+- GitHub Repository: https://github.com/Pardeep-Shyoran/ViMusic
+- Latest Release: https://github.com/Pardeep-Shyoran/ViMusic/releases/latest
+- All Releases: https://github.com/Pardeep-Shyoran/ViMusic/releases
+- Issue Tracker: https://github.com/Pardeep-Shyoran/ViMusic/issues
+
+## Website Routes
+- `/` — Product overview, interactive player demo (Crimson / Slate / Bronze Monet themes, Dark / AMOLED, Glass / Solid, Wavy / Static), Apple-style feature showcase, real app screenshots, comparison cards, and FAQ.
+- `/download` — Release Hub with signed universal APKs (`app-standard-release.apk` and `app-http3-release.apk`), exact sizes, SHA-256 checksums, live GitHub download counts, install guide, and previous release archive.
+- `/changelog` — Searchable and tag-filterable release notes timeline sourced from GitHub Releases with local fallback (`v0.6.1` through `v0.5.5`).
+
+## Latest Release (Fallback Snapshot: v0.6.1, Dec 25, 2026)
+- Standard APK (Recommended, OkHttp + Brotli): `app-standard-release.apk` (~4.45 MB) — https://github.com/Pardeep-Shyoran/ViMusic/releases/download/v0.6.1/app-standard-release.apk
+- HTTP/3 APK (Experimental, kathttp3 / QUIC): `app-http3-release.apk` (~17.66 MB) — https://github.com/Pardeep-Shyoran/ViMusic/releases/download/v0.6.1/app-http3-release.apk
+- Minimum Android Version: Android 7.0 (Nougat)+; live hardware backdrop blur on Android 12+.
+- License: GNU General Public License v3.0 (GPL-3.0).
+
+## Core Features
+- Liquid Glass UI with Android 12+ RenderEffect backdrop blur and Solid mode toggle.
+- Fluid elastic vertical side navigation rail.
+- Modern Player with animated wavy seekbar, spring morph Play/Pause pill, artwork swipe/tap/double-tap gestures.
+- Synchronized lyrics via LRCLIB and KuGou (plus YouTube Music fallback), tap-to-seek, and per-track timing offsets.
+- In-app 5-band Equalizer, Speed (0.25x–2.50x), Pitch (0.50x–2.00x), and Volume Boost (0%–200%).
+- Offline downloads, audio chunk caching, persistent queue, Auto-Radio, Listening Stats, Android Auto, home widget, PiP mini-player, full-screen lockscreen player, M3U export, SQLite/JSON backup & restore, and in-app GitHub release updater.
+
+## Attribution & Disclaimer
+- Maintained fork by Pardeep Shyoran (`https://github.com/Pardeep-Shyoran`).
+- Upstream original project by `vfsfitvnm/ViMusic` (GPL-3.0).
+- Not affiliated with, funded, authorized, or endorsed by YouTube or Google LLC.

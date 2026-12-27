@@ -276,7 +276,7 @@ export function WavySeekbar({
           <button
             type="button"
             onClick={onToggleTimeMode}
-            className="cursor-pointer rounded px-1 py-0.5 transition-colors hover:bg-white/10 hover:text-[var(--text-primary)] focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+            className="inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center rounded px-1.5 py-0.5 transition-colors hover:bg-white/10 hover:text-[var(--text-primary)] focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
             title={showRemaining ? 'Show total duration' : 'Show remaining time'}
             aria-label={
               showRemaining

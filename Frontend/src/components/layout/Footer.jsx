@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
-import { ExternalLink, Heart } from 'lucide-react'
+import { ArrowUp, ArrowUpRight } from 'lucide-react'
 import vimusicIcon from '../../assets/vimusic-icon.png'
+import { DEMO_TRACKS } from '../../data/demoTracks'
 import { useThemeStore } from '../../store/useThemeStore'
 import { useReleaseStore } from '../../store/useReleaseStore'
 
@@ -14,175 +15,208 @@ function GitHubIcon({ className = 'h-3.5 w-3.5' }) {
   )
 }
 
-const CREDITS = [
-  { label: '@Pardeep-Shyoran', href: 'https://github.com/Pardeep-Shyoran', note: 'Maintainer' },
-  {
-    label: 'vfsfitvnm/ViMusic',
-    href: 'https://github.com/vfsfitvnm/ViMusic',
-    note: 'Upstream GPL-3.0',
-  },
-  {
-    label: 'haturatu/ViMusic',
-    href: 'https://github.com/haturatu/ViMusic',
-    note: 'Fork inspiration',
-  },
-  {
-    label: 'NewPipeExtractor',
-    href: 'https://github.com/TeamNewPipe/NewPipeExtractor',
-    note: 'Stream extraction',
-  },
-  { label: 'LRCLIB', href: 'https://lrclib.net', note: 'Synced lyrics' },
-  { label: 'KuGou', href: 'https://www.kugou.com', note: 'Lyrics source' },
+const EXPLORE_LINKS = [
+  { label: 'Home', to: '/' },
+  { label: 'Features', to: '/#features' },
+  { label: 'Showcase', to: '/#showcase' },
+  { label: 'Download', to: '/download' },
+  { label: 'Changelog', to: '/changelog' },
+]
+
+const COMMUNITY_LINKS = [
+  { label: 'GitHub Repository', href: REPO_URL },
+  { label: 'Releases', href: `${REPO_URL}/releases` },
+  { label: 'Report an Issue', href: `${REPO_URL}/issues` },
+  { label: 'License (GPL-3.0)', href: `${REPO_URL}/blob/master/LICENSE` },
+]
+
+const CREDIT_LINKS = [
+  { label: '@Pardeep-Shyoran', href: 'https://github.com/Pardeep-Shyoran' },
+  { label: 'vfsfitvnm/ViMusic', href: 'https://github.com/vfsfitvnm/ViMusic' },
+  { label: 'haturatu/ViMusic', href: 'https://github.com/haturatu/ViMusic' },
+  { label: 'NewPipeExtractor', href: 'https://github.com/TeamNewPipe/NewPipeExtractor' },
+  { label: 'LRCLIB & KuGou', href: 'https://lrclib.net' },
 ]
 
 export function Footer() {
   const accent = useThemeStore((s) => s.accent)
+  const activeCover = useThemeStore((s) => s.activeCover)
+  const setTrackTheme = useThemeStore((s) => s.setTrackTheme)
   const latestRelease = useReleaseStore((s) => s.latestRelease)
-  const accentPrimary = accent?.primary || '#e09a97'
+
+  const accentPrimary = accent?.primary || 'var(--text-primary)'
   const versionLabel = latestRelease?.tag_name || 'v0.6.1'
 
+  const handleBackToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   return (
-    <footer className="relative z-10 mt-20 border-t border-[#fff4ee]/[0.08] bg-[var(--footer-bg)] transition-colors duration-500">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-12">
-          {/* Brand */}
-          <div className="md:col-span-5">
-            <Link to="/" className="inline-flex items-center gap-3">
-              <span className="h-9 w-9 overflow-hidden rounded-xl ring-1 ring-[#fff4ee]/15">
+    <footer className="relative z-10 mt-20 border-t border-white/[0.08] bg-[var(--footer-bg)] backdrop-blur-2xl transition-colors duration-500">
+      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
+        {/* Upper editorial grid */}
+        <div className="grid gap-12 lg:grid-cols-12 lg:gap-10">
+          {/* Left brand column */}
+          <div className="lg:col-span-5">
+            <Link
+              to="/"
+              className="group inline-flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            >
+              <span className="h-10 w-10 overflow-hidden rounded-[13px] shadow-[0_10px_28px_-10px_rgba(0,0,0,0.7)] ring-1 ring-white/15 transition-transform duration-300 group-hover:scale-105">
                 <img
                   src={vimusicIcon}
-                  alt="ViMusic logo"
+                  alt="ViMusic app icon"
                   className="h-full w-full object-cover"
                   draggable={false}
                 />
               </span>
               <div>
-                <p className="text-base font-bold tracking-tight text-[#f6f1ef]">ViMusic</p>
-                <p className="font-mono text-[11px] text-[#8f7f7d]">
-                  Open Source · GPL-3.0 · {versionLabel}
+                <p className="text-[17px] font-bold tracking-tight text-[var(--text-primary)]">
+                  ViMusic
+                </p>
+                <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                  {versionLabel} · GPL-3.0
                 </p>
               </div>
             </Link>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#c4b5b2]">
-              A quiet, tactile Android client for YouTube Music — built around warm dynamic Monet
-              color, frosted surfaces, offline caching, and synchronized lyrics.
+
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-[var(--text-secondary)]">
+              YouTube Music, reimagined quietly for Android.
             </p>
-            <div className="mt-5 flex items-center gap-2.5">
+
+            {/* Live Monet theme pills + quiet GitHub button */}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <div
+                role="group"
+                aria-label="Switch color theme"
+                className="inline-flex items-center gap-1 rounded-full border border-white/[0.10] bg-white/[0.04] p-1"
+              >
+                {DEMO_TRACKS.map((track) => {
+                  const isActive =
+                    activeCover === track.coverImage || accent?.name === track.accent?.name
+                  const label = track.accent?.name || track.title
+                  return (
+                    <button
+                      key={track.id}
+                      type="button"
+                      onClick={() => setTrackTheme?.(track)}
+                      aria-pressed={isActive}
+                      aria-label={`Switch to ${label} theme`}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                        isActive
+                          ? 'bg-white/[0.12] text-[var(--text-primary)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <span
+                        className="h-2.5 w-2.5 rounded-full ring-1 ring-white/25"
+                        style={{ backgroundColor: track.accent?.pillBg }}
+                        aria-hidden="true"
+                      />
+                      <span>{label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+
               <a
                 href={REPO_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#fff4ee]/12 bg-[#fff4ee]/[0.06] px-3.5 py-1.5 text-xs font-medium text-[#f6f1ef]/90 transition-colors hover:border-[#fff4ee]/25 hover:bg-[#fff4ee]/[0.12] hover:text-[#f6f1ef]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.11] bg-white/[0.05] px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-all hover:border-white/[0.22] hover:bg-white/[0.10] hover:text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                style={{ '--tw-ring-color': accentPrimary }}
               >
                 <GitHubIcon className="h-3.5 w-3.5" />
-                <span>Source Code</span>
+                <span>GitHub</span>
               </a>
-              <Link
-                to="/download"
-                className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium text-[#f6f1ef] transition-colors hover:brightness-110"
-                style={{
-                  backgroundColor: `${accent?.pillBg || '#8e4848'}66`,
-                  borderColor: `${accentPrimary}44`,
-                }}
-              >
-                Download APK
-              </Link>
             </div>
           </div>
 
-          {/* Links */}
-          <div className="md:col-span-3">
-            <h3 className="text-xs font-semibold tracking-wider text-[#f6f1ef]/80 uppercase">
-              Project
-            </h3>
-            <ul className="mt-4 space-y-2.5 text-sm text-[#c4b5b2]">
-              <li>
-                <Link to="/download" className="transition-colors hover:text-[#f6f1ef]">
-                  Download
-                </Link>
-              </li>
-              <li>
-                <Link to="/changelog" className="transition-colors hover:text-[#f6f1ef]">
-                  Changelog
-                </Link>
-              </li>
-              <li>
-                <a
-                  href={REPO_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 transition-colors hover:text-[#f6f1ef]"
-                >
-                  GitHub
-                  <ExternalLink className="h-3 w-3 opacity-60" />
-                </a>
-              </li>
-              <li>
-                <a
-                  href={`${REPO_URL}/issues`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 transition-colors hover:text-[#f6f1ef]"
-                >
-                  Issues
-                  <ExternalLink className="h-3 w-3 opacity-60" />
-                </a>
-              </li>
-              <li>
-                <a
-                  href={`${REPO_URL}/releases`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 transition-colors hover:text-[#f6f1ef]"
-                >
-                  Releases
-                  <ExternalLink className="h-3 w-3 opacity-60" />
-                </a>
-              </li>
-            </ul>
-          </div>
+          {/* Right structured link columns */}
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
+            <div>
+              <h3 className="text-[11px] font-semibold tracking-[0.16em] text-[var(--text-primary)] uppercase">
+                Explore
+              </h3>
+              <ul className="mt-4 space-y-2.5 text-sm text-[var(--text-secondary)]">
+                {EXPLORE_LINKS.map((link) => (
+                  <li key={link.label}>
+                    <Link
+                      to={link.to}
+                      className="transition-colors hover:text-[var(--text-primary)]"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-          {/* Credits */}
-          <div className="md:col-span-4">
-            <h3 className="text-xs font-semibold tracking-wider text-[#f6f1ef]/80 uppercase">
-              Credits &amp; Ecosystem
-            </h3>
-            <ul className="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 md:grid-cols-1">
-              {CREDITS.map((credit) => (
-                <li key={credit.label} className="flex items-center justify-between gap-3">
-                  <a
-                    href={credit.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-[#c4b5b2] transition-colors hover:text-[#f6f1ef]"
-                  >
-                    {credit.label}
-                  </a>
-                  <span className="text-xs text-[#8f7f7d]">{credit.note}</span>
-                </li>
-              ))}
-            </ul>
+            <div>
+              <h3 className="text-[11px] font-semibold tracking-[0.16em] text-[var(--text-primary)] uppercase">
+                Community
+              </h3>
+              <ul className="mt-4 space-y-2.5 text-sm text-[var(--text-secondary)]">
+                {COMMUNITY_LINKS.map((link) => (
+                  <li key={link.label}>
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group inline-flex items-center gap-1 transition-colors hover:text-[var(--text-primary)]"
+                    >
+                      <span>{link.label}</span>
+                      <ArrowUpRight className="h-3 w-3 opacity-45 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-80" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="col-span-2 sm:col-span-1">
+              <h3 className="text-[11px] font-semibold tracking-[0.16em] text-[var(--text-primary)] uppercase">
+                Credits
+              </h3>
+              <ul className="mt-4 space-y-2.5 text-sm text-[var(--text-secondary)]">
+                {CREDIT_LINKS.map((link) => (
+                  <li key={link.label}>
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="transition-colors hover:text-[var(--text-primary)]"
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
 
-        {/* Bottom bar & Disclaimer */}
-        <div className="mt-10 space-y-3 border-t border-[#fff4ee]/[0.08] pt-6 text-xs leading-relaxed text-[#8f7f7d]">
-          <p className="tonal-surface rounded-2xl px-4 py-3 text-[#c4b5b2]">
-            <strong className="font-semibold text-[#f6f1ef]">Disclaimer:</strong> ViMusic is an
-            independent, open-source project and is{' '}
-            <span className="text-[#f6f1ef]/90">
-              not affiliated with, endorsed by, sponsored by, or officially connected with YouTube,
-              YouTube Music, or Google LLC
-            </span>
-            . All trademarks and copyrights belong to their respective owners.
-          </p>
-          <div className="flex flex-col items-start justify-between gap-2 pt-1 sm:flex-row sm:items-center">
-            <p>Licensed under GNU General Public License v3.0 (GPL-3.0).</p>
-            <p className="inline-flex items-center gap-1.5 text-[#c4b5b2]">
-              Built with <Heart className="h-3 w-3" style={{ color: accentPrimary }} /> for
-              listeners everywhere
+        {/* Bottom legal & disclaimer bar */}
+        <div className="mt-12 flex flex-col items-start justify-between gap-6 border-t border-white/[0.07] pt-7 sm:flex-row sm:items-center">
+          <div className="max-w-3xl space-y-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
+            <p>
+              ViMusic is an independent open-source project and is not affiliated with, endorsed by,
+              sponsored by, or officially connected with YouTube, YouTube Music, or Google LLC.
+            </p>
+            <p>
+              Licensed under GPL-3.0. All trademarks and copyrights belong to their respective
+              owners.
             </p>
           </div>
+
+          <button
+            type="button"
+            onClick={handleBackToTop}
+            aria-label="Back to top"
+            title="Back to top"
+            className="apple-expand-btn flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/45"
+          >
+            <ArrowUp className="h-4 w-4" />
+          </button>
         </div>
       </div>
     </footer>

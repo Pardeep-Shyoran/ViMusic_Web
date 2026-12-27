@@ -63,7 +63,6 @@ function getTrackTokens(track) {
 }
 
 export function InteractivePhoneMockup({ className = '' }) {
-  const [trackIndex, setTrackIndex] = useState(0)
   const [slideDir, setSlideDir] = useState(1)
   const [isPlaying, setIsPlaying] = useState(true)
   const [elapsed, setElapsed] = useState(64)
@@ -84,13 +83,16 @@ export function InteractivePhoneMockup({ className = '' }) {
 
   const surface = useThemeStore((s) => s.surface)
   const glassMode = useThemeStore((s) => s.glassMode)
+  const activeCover = useThemeStore((s) => s.activeCover)
   const toggleSurface = useThemeStore((s) => s.toggleSurface)
   const toggleGlassMode = useThemeStore((s) => s.toggleGlassMode)
   const setAccent = useThemeStore((s) => s.setAccent)
   const setActiveCover = useThemeStore((s) => s.setActiveCover)
   const setTrackTheme = useThemeStore((s) => s.setTrackTheme)
 
-  const track = TRACKS[trackIndex % TRACKS.length] || FALLBACK_TRACK
+  const globalTrackIndex = TRACKS.findIndex((t) => t.coverImage === activeCover)
+  const trackIndex = globalTrackIndex >= 0 ? globalTrackIndex : 0
+  const track = TRACKS[trackIndex] || FALLBACK_TRACK
   const tokens = getTrackTokens(track)
   const isAmoled = surface === 'amoled'
   const isGlass = glassMode === 'glass'
@@ -117,7 +119,6 @@ export function InteractivePhoneMockup({ className = '' }) {
     (nextIdx, direction = 1) => {
       const wrapped = (nextIdx + TRACKS.length) % TRACKS.length
       setSlideDir(direction)
-      setTrackIndex(wrapped)
       elapsedRef.current = 0
       setElapsed(0)
       applyTrackTheme(TRACKS[wrapped])
@@ -333,6 +334,10 @@ export function InteractivePhoneMockup({ className = '' }) {
                   <img
                     src={track.coverImage}
                     alt={`${track.title} by ${track.artist}`}
+                    width={900}
+                    height={900}
+                    fetchPriority={trackIndex === 0 ? 'high' : 'auto'}
+                    decoding="async"
                     className="h-full w-full object-cover"
                     draggable={false}
                   />
@@ -510,7 +515,7 @@ export function InteractivePhoneMockup({ className = '' }) {
 
           {/* Signature Bottom Frosted Pill: Infinity (Auto-radio) · Queue · Overflow (Lyrics) */}
           <div
-            className={`relative z-10 mt-6 flex items-center justify-between rounded-full px-6 py-3.5 shadow-[inset_0_1px_0_rgba(255,248,244,0.12)] transition-all duration-700 ${
+            className={`relative z-10 mt-6 flex items-center justify-between rounded-full px-4 py-1.5 shadow-[inset_0_1px_0_rgba(255,248,244,0.12)] transition-all duration-700 ${
               isGlass ? 'backdrop-blur-xl' : ''
             }`}
             style={{
@@ -522,7 +527,7 @@ export function InteractivePhoneMockup({ className = '' }) {
               onClick={() => setAutoRadio((r) => !r)}
               aria-label="Toggle auto-radio"
               aria-pressed={autoRadio}
-              className="cursor-pointer transition-opacity hover:opacity-100"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-opacity hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               style={{
                 color: autoRadio ? '#f6f1ef' : 'rgba(246,241,239,0.42)',
                 opacity: autoRadio ? 1 : 0.7,
@@ -539,7 +544,7 @@ export function InteractivePhoneMockup({ className = '' }) {
               }}
               aria-label="Toggle playback queue"
               aria-pressed={showQueue}
-              className="cursor-pointer transition-colors hover:text-[#f6f1ef]"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors hover:text-[#f6f1ef] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               style={{ color: showQueue ? tokens.primary : 'rgba(246,241,239,0.9)' }}
             >
               <ListMusic className="h-4.5 w-4.5" />
@@ -553,7 +558,7 @@ export function InteractivePhoneMockup({ className = '' }) {
               }}
               aria-label="Toggle synced lyrics"
               aria-pressed={showLyrics}
-              className="cursor-pointer transition-colors hover:text-[#f6f1ef]"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors hover:text-[#f6f1ef] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               style={{ color: showLyrics ? tokens.primary : 'rgba(246,241,239,0.9)' }}
             >
               <MoreHorizontal className="h-4.5 w-4.5" />
@@ -651,7 +656,7 @@ export function InteractivePhoneMockup({ className = '' }) {
         }`}
       >
         {/* 3 Monet track swatches */}
-        <div className="flex items-center gap-1 px-1.5" role="group" aria-label="Theme swatches">
+        <div className="flex items-center gap-0.5 px-1" role="group" aria-label="Theme swatches">
           {TRACKS.map((item, idx) => {
             const t = getTrackTokens(item)
             const active = idx === trackIndex
@@ -662,13 +667,18 @@ export function InteractivePhoneMockup({ className = '' }) {
                 onClick={() => goToTrack(idx, idx >= trackIndex ? 1 : -1)}
                 aria-label={`Switch to ${t.name} theme (${item.title})`}
                 title={`${item.title} · ${t.name}`}
-                className="h-4.5 w-4.5 cursor-pointer rounded-full border transition-transform duration-200 hover:scale-110"
-                style={{
-                  backgroundColor: t.pillBg,
-                  borderColor: active ? '#f6f1ef' : 'rgba(255,244,238,0.2)',
-                  transform: active ? 'scale(1.14)' : 'scale(1)',
-                }}
-              />
+                className="group flex h-6 w-6 cursor-pointer items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-4 w-4 rounded-full border transition-transform duration-200 group-hover:scale-110"
+                  style={{
+                    backgroundColor: t.pillBg,
+                    borderColor: active ? '#f6f1ef' : 'rgba(255,244,238,0.2)',
+                    transform: active ? 'scale(1.14)' : 'scale(1)',
+                  }}
+                />
+              </button>
             )
           })}
         </div>
@@ -679,7 +689,7 @@ export function InteractivePhoneMockup({ className = '' }) {
           type="button"
           onClick={toggleSurface}
           aria-pressed={isAmoled}
-          className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+          className={`inline-flex min-h-6 cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
             isAmoled ? 'bg-[#fff4ee]/[0.14] text-[#f6f1ef]' : 'text-[#c4b5b2] hover:text-[#f6f1ef]'
           }`}
         >
@@ -691,7 +701,7 @@ export function InteractivePhoneMockup({ className = '' }) {
           type="button"
           onClick={toggleGlassMode}
           aria-pressed={isGlass}
-          className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+          className={`inline-flex min-h-6 cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
             isGlass ? 'bg-[#fff4ee]/[0.14] text-[#f6f1ef]' : 'text-[#c4b5b2] hover:text-[#f6f1ef]'
           }`}
         >
@@ -703,7 +713,7 @@ export function InteractivePhoneMockup({ className = '' }) {
           type="button"
           onClick={() => setWavy((w) => !w)}
           aria-pressed={wavy}
-          className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+          className={`inline-flex min-h-6 cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
             wavy ? 'bg-[#fff4ee]/[0.14] text-[#f6f1ef]' : 'text-[#c4b5b2] hover:text-[#f6f1ef]'
           }`}
         >

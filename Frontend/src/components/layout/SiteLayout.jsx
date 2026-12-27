@@ -19,8 +19,19 @@ export function SiteLayout({ children }) {
       className="relative flex min-h-screen flex-col overflow-x-clip text-[#f6f1ef] transition-colors duration-700 ease-out"
       style={{ backgroundColor: baseBg }}
     >
+      {/* Accessible Skip-to-Content Link for Keyboard & Agent Navigation */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-full focus:border focus:border-white/25 focus:bg-[var(--surface-elevated)] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-[var(--text-primary)] focus:shadow-lg focus:outline-none"
+      >
+        Skip to main content
+      </a>
+
       {/* Fixed blurred cover-art refraction backdrop */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+      <div
+        className="pointer-events-none fixed inset-0 z-0 transform-gpu overflow-hidden"
+        aria-hidden="true"
+      >
         <AnimatePresence mode="sync">
           {activeCover && (
             <motion.img
@@ -31,8 +42,12 @@ export function SiteLayout({ children }) {
               animate={{ opacity: isAmoled ? 0.3 : 0.56 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.9, ease: 'easeOut' }}
-              className="absolute inset-0 h-full w-full scale-125 object-cover"
-              style={{ filter: 'blur(96px) saturate(155%)' }}
+              decoding="async"
+              className="absolute inset-0 h-full w-full scale-125 object-cover will-change-[opacity]"
+              style={{
+                filter: 'blur(96px) saturate(155%)',
+                transform: 'translateZ(0) scale(1.25)',
+              }}
               draggable={false}
             />
           )}
@@ -77,7 +92,9 @@ export function SiteLayout({ children }) {
 
       <Navbar />
 
-      <main className="relative z-10 flex-1">{children ?? <Outlet />}</main>
+      <main id="main-content" tabIndex={-1} className="relative z-10 flex-1 focus:outline-none">
+        {children ?? <Outlet />}
+      </main>
 
       <Footer />
     </div>

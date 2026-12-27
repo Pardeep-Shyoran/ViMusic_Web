@@ -1,127 +1,269 @@
+import { useState } from 'react'
 import { motion } from 'framer-motion'
+import {
+  BarChart3,
+  Car,
+  ListMusic,
+  PictureInPicture2,
+  Plus,
+  ShieldCheck,
+  Smartphone,
+} from 'lucide-react'
 import { SECONDARY_FEATURES, SPOTLIGHT_FEATURES } from '../../data/features'
 import { useThemeStore } from '../../store/useThemeStore'
-import { GlassCard } from '../ui/GlassCard'
-import { BentoMiniPreview } from '../mockups/BentoMiniPreviews'
+import { AppleFeatureStage } from '../mockups/AppleFeatureStages'
+import { FeatureDetailModal } from '../mockups/FeatureDetailModal'
 
-const SPRING = { type: 'spring', stiffness: 320, damping: 28 }
+const SECONDARY_ICON_MAP = {
+  BarChart3,
+  Car,
+  ListMusic,
+  PictureInPicture2,
+  ShieldCheck,
+  Smartphone,
+}
 
-function FeaturePanel({ feature, className = '' }) {
-  const accent = useThemeStore((s) => s.accent)
-  const primary = accent?.primary || '#e09a97'
-  const pillBg = accent?.pillBg || '#8e4848'
+const SPRING = { type: 'spring', stiffness: 320, damping: 30 }
+
+function SpotlightCard({
+  feature,
+  onExpand,
+  glassMode,
+  primary,
+  fullBleed = false,
+  className = '',
+  stageClassName = '',
+}) {
+  if (!feature) return null
+
+  const cardSurfaceClass = glassMode === 'solid' ? 'apple-glass-card is-solid' : 'apple-glass-card'
 
   return (
-    <motion.div
-      initial={{ opacity: 0.96, y: 14 }}
+    <motion.article
+      initial={{ opacity: 0.96, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.1 }}
+      viewport={{ once: true, amount: 0.12 }}
       transition={SPRING}
-      className={className}
+      className={`${cardSurfaceClass} group relative flex flex-col overflow-hidden rounded-[36px] sm:rounded-[40px] ${className}`}
     >
-      <GlassCard
-        hover
-        className="group relative flex h-full flex-col justify-between overflow-hidden rounded-[32px]"
+      {fullBleed && (
+        <div className="absolute inset-0 z-0">
+          <AppleFeatureStage previewKey={feature.previewKey} />
+        </div>
+      )}
+
+      {/* Top-left editorial typography + corner '+' button */}
+      <div
+        className={`relative z-20 flex items-start justify-between gap-4 p-6 sm:p-8 lg:p-9 ${
+          fullBleed ? 'pointer-events-none' : ''
+        }`}
       >
-        {/* Soft hover glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-28 -right-28 h-60 w-60 rounded-full opacity-0 blur-3xl transition-opacity duration-700 group-hover:opacity-20"
-          style={{
-            background: `radial-gradient(circle, ${primary}, ${pillBg}, transparent 70%)`,
-          }}
-        />
-
-        {/* Visual-first stage blending cleanly into copy */}
-        <div className="relative z-10">
-          <BentoMiniPreview previewKey={feature.previewKey} />
+        <div className="max-w-xl">
+          {feature.eyebrow && (
+            <p
+              className="text-[11px] font-semibold tracking-[0.18em] uppercase"
+              style={{ color: fullBleed ? 'rgba(255, 255, 255, 0.78)' : primary }}
+            >
+              {feature.eyebrow}
+            </p>
+          )}
+          <h3
+            className={`mt-2 text-balance text-2xl font-bold tracking-[-0.025em] sm:text-[28px] lg:text-[32px] lg:leading-[1.1] ${
+              fullBleed ? 'text-white drop-shadow-[0_1px_14px_rgba(0,0,0,0.35)]' : ''
+            }`}
+            style={fullBleed ? undefined : { color: 'var(--text-primary)' }}
+          >
+            {feature.headline || feature.title}
+          </h3>
+          {(feature.summary || feature.description) && (
+            <p
+              className={`mt-2 max-w-lg text-sm leading-relaxed sm:text-[15px] ${
+                fullBleed ? 'text-white/80 drop-shadow-[0_1px_10px_rgba(0,0,0,0.35)]' : ''
+              }`}
+              style={fullBleed ? undefined : { color: 'var(--text-secondary)' }}
+            >
+              {feature.summary || feature.description}
+            </p>
+          )}
         </div>
 
-        {/* Soft seamless copy band — no harsh divider seam */}
-        <div className="relative z-10 px-6 pt-2 pb-6 sm:px-7 sm:pb-7">
-          <div className="flex items-baseline justify-between gap-3">
-            <h3 className="text-base font-semibold tracking-tight text-[var(--text-primary)] sm:text-lg">
-              {feature.title}
-            </h3>
-            {feature.meta && (
-              <span className="shrink-0 font-mono text-[10px] font-medium text-[var(--text-muted)]">
-                {feature.meta}
-              </span>
-            )}
-          </div>
-          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
-            {feature.description}
-          </p>
+        <button
+          type="button"
+          onClick={() => onExpand(feature)}
+          aria-label={`Learn more about ${feature.title}`}
+          className="apple-expand-btn pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-200 hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none sm:h-10 sm:w-10"
+        >
+          <Plus className="h-4 w-4 sm:h-[18px] sm:w-[18px]" strokeWidth={2.2} />
+        </button>
+      </div>
+
+      {!fullBleed && (
+        <div className={`relative z-10 flex flex-1 flex-col justify-end ${stageClassName}`}>
+          <AppleFeatureStage previewKey={feature.previewKey} />
         </div>
-      </GlassCard>
-    </motion.div>
+      )}
+    </motion.article>
   )
 }
 
 export function FeatureBentoSection() {
-  const [heroLeft, heroRight, ...trio] = SPOTLIGHT_FEATURES
+  const [selectedFeature, setSelectedFeature] = useState(null)
+  const accent = useThemeStore((s) => s.accent)
+  const glassMode = useThemeStore((s) => s.glassMode)
+  const primary = accent?.primary || 'var(--text-primary)'
+
+  const [navRail, wavySeekbar, syncedLyrics, eqSpeed, offlineDownloads] = SPOTLIGHT_FEATURES
+  const cardSurfaceClass = glassMode === 'solid' ? 'apple-glass-card is-solid' : 'apple-glass-card'
 
   return (
     <section
       id="features"
       aria-labelledby="features-heading"
-      className="relative scroll-mt-24 px-4 py-20 sm:px-6 md:py-24 lg:px-8"
+      className="relative scroll-mt-24 px-4 py-20 sm:px-6 md:py-28 lg:px-8"
     >
       <div className="mx-auto max-w-7xl">
-        {/* Left-aligned editorial header */}
+        {/* Dramatic left-aligned Apple editorial header */}
         <motion.div
-          initial={{ opacity: 0.96, y: 14 }}
+          initial={{ opacity: 0.96, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
+          viewport={{ once: true, amount: 0.25 }}
           transition={SPRING}
-          className="max-w-2xl"
+          className="max-w-3xl text-left"
         >
-          <p className="text-[11px] font-semibold tracking-[0.2em] text-[var(--text-muted)] uppercase">
+          <p
+            className="text-xs font-semibold tracking-[0.2em] uppercase"
+            style={{ color: 'var(--text-muted)' }}
+          >
             Features
           </p>
           <h2
             id="features-heading"
-            className="mt-3 text-balance text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl lg:text-5xl"
+            className="mt-3 text-balance text-3xl font-bold tracking-[-0.03em] sm:text-5xl lg:text-[54px] lg:leading-[1.06]"
           >
-            Quiet details that feel effortless.
+            <span className="block" style={{ color: 'var(--text-primary)' }}>
+              Designed around the music.
+            </span>
+            <span className="block" style={{ color: 'var(--text-secondary)' }}>
+              Every control, fluid and quiet.
+            </span>
           </h2>
-          <p className="mt-3 text-base leading-relaxed text-[var(--text-secondary)]">
-            Five signature interactions up close — plus the everyday essentials underneath.
-          </p>
         </motion.div>
 
-        {/* Tier 1: Signature asymmetric pair (7 + 5) */}
-        <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {heroLeft && <FeaturePanel feature={heroLeft} className="lg:col-span-7" />}
-          {heroRight && <FeaturePanel feature={heroRight} className="lg:col-span-5" />}
+        {/* Apple Bento 2.0 Showcase */}
+        <div className="mt-12 space-y-5 lg:mt-14 lg:space-y-6">
+          {/* Row 1: Full-width flagship hero (12 cols) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            <SpotlightCard
+              feature={navRail}
+              onExpand={setSelectedFeature}
+              glassMode={glassMode}
+              primary={primary}
+              className="min-h-[420px] sm:min-h-[460px] lg:col-span-12"
+            />
+          </div>
+
+          {/* Row 2: Asymmetric tall pair (7 + 5 cols) */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
+            <SpotlightCard
+              feature={wavySeekbar}
+              onExpand={setSelectedFeature}
+              glassMode={glassMode}
+              primary={primary}
+              className="min-h-[460px] lg:col-span-7"
+            />
+            <SpotlightCard
+              feature={syncedLyrics}
+              onExpand={setSelectedFeature}
+              glassMode={glassMode}
+              primary={primary}
+              fullBleed
+              className="min-h-[460px] lg:col-span-5"
+            />
+          </div>
+
+          {/* Row 3: Balanced duo (6 + 6 cols) */}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6">
+            <SpotlightCard
+              feature={eqSpeed}
+              onExpand={setSelectedFeature}
+              glassMode={glassMode}
+              primary={primary}
+              className="min-h-[420px]"
+            />
+            <SpotlightCard
+              feature={offlineDownloads}
+              onExpand={setSelectedFeature}
+              glassMode={glassMode}
+              primary={primary}
+              className="min-h-[420px]"
+            />
+          </div>
         </div>
 
-        {/* Tier 2: Focused visual trio */}
-        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
-          {trio.map((feature) => (
-            <FeaturePanel key={feature.id} feature={feature} />
-          ))}
-        </div>
+        {/* Row 4: "And so much more." 3x2 compact highlights grid */}
+        <div className="mt-16 lg:mt-20">
+          <motion.h3
+            initial={{ opacity: 0.96, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={SPRING}
+            className="text-2xl font-bold tracking-[-0.025em] sm:text-3xl"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            And so much more.
+          </motion.h3>
 
-        {/* Tier 3: Quiet borderless strip */}
-        <div className="mt-14 grid grid-cols-1 gap-8 border-t border-white/[0.05] pt-10 md:grid-cols-3 md:gap-10">
-          {SECONDARY_FEATURES.map((item) => (
-            <div key={item.id} className="flex flex-col">
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 className="text-sm font-semibold tracking-tight text-[var(--text-primary)] sm:text-base">
-                  {item.title}
-                </h3>
-                <span className="shrink-0 font-mono text-[10px] font-medium text-[var(--text-muted)]">
-                  {item.meta}
-                </span>
-              </div>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-                {item.description}
-              </p>
-            </div>
-          ))}
+          <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+            {SECONDARY_FEATURES.map((item) => {
+              const Icon = SECONDARY_ICON_MAP[item.iconName] || Smartphone
+              return (
+                <motion.div
+                  key={item.id}
+                  initial={{ opacity: 0.96, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.12 }}
+                  transition={SPRING}
+                  className={`${cardSurfaceClass} flex flex-col gap-4 rounded-[28px] p-6`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/[0.08]"
+                      style={{ color: primary }}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    {item.meta && (
+                      <span
+                        className="font-mono text-[11px] font-medium"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        {item.meta}
+                      </span>
+                    )}
+                  </div>
+
+                  <div>
+                    <h4
+                      className="text-base font-semibold tracking-[-0.015em]"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {item.title}
+                    </h4>
+                    <p
+                      className="mt-1.5 text-sm leading-relaxed"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      {item.description}
+                    </p>
+                  </div>
+                </motion.div>
+              )
+            })}
+          </div>
         </div>
       </div>
+
+      <FeatureDetailModal feature={selectedFeature} onClose={() => setSelectedFeature(null)} />
     </section>
   )
 }
